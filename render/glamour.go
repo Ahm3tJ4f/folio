@@ -41,18 +41,29 @@ func (r *renderer) glamour(n ast.Node, width int, style *glamansi.StyleConfig) [
 	return lines
 }
 
-// text renders the inline content of n as a paragraph of the width. This
-// draws the text of a list item or a table cell on its own, without the
-// layout that glamour gives to lists and tables.
+// text renders the inline content of n as paragraphs of the width. This
+// draws the text of paragraphs, list items, table cells, and terms, without
+// the layout that glamour gives to the blocks around them.
+//
+// Glamour joins all lines of a paragraph, so the text is cut into one
+// paragraph for each hard line break.
 func (r *renderer) text(n ast.Node, width int, style *glamansi.StyleConfig) []string {
-	paragraph := ast.NewParagraph()
-	moveChildren(paragraph, n)
+	paragraphs := []ast.Node{ast.NewParagraph()}
+	for c := n.FirstChild(); c != nil; c = n.FirstChild() {
+		paragraph := paragraphs[len(paragraphs)-1]
+		paragraph.AppendChild(paragraph, c)
+		if t, ok := c.(*ast.Text); ok && t.HardLineBreak() && n.HasChildren() {
+			paragraphs = append(paragraphs, ast.NewParagraph())
+		}
+	}
 
-	doc := ast.NewDocument()
-	doc.AppendChild(doc, paragraph)
-	lines := r.render(doc, width, style)
-
-	moveChildren(n, paragraph)
+	lines := make([]string, 0, len(paragraphs))
+	for _, paragraph := range paragraphs {
+		doc := ast.NewDocument()
+		doc.AppendChild(doc, paragraph)
+		lines = append(lines, r.render(doc, width, style)...)
+		moveChildren(n, paragraph)
+	}
 	return lines
 }
 

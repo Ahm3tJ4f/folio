@@ -54,6 +54,13 @@ An indented code block:
 Term
 : The definition of the term.
 
+Another term
+: Its definition.
+
+A hard line break\
+ends this line,\
+and this one.
+
 ![alt text](image.png)
 
 | Left | Center | Right |
