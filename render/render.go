@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	glamansi "charm.land/glamour/v2/ansi"
+	"github.com/alecthomas/chroma/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
@@ -95,25 +96,27 @@ type row struct {
 	line int    // the line of the source that it shows
 }
 
-// A renderer sets one document. It keeps the glamour renderers it makes, so
-// it is not safe for use by more than one goroutine.
+// A renderer sets one document. It keeps the glamour renderers and the
+// lexers it finds, so it is not safe for use by more than one goroutine.
 type renderer struct {
-	source   []byte
-	breaks   []int // the offsets of the line breaks in the source
-	skipped  int   // the lines of front matter cut from the source
-	title    string
-	width    int
-	styles   *styles
-	glamours map[glamourKey]goldmarkrenderer.Renderer
-	err      error // the first error, if any
+	source    []byte
+	breaks    []int // the offsets of the line breaks in the source
+	skipped   int   // the lines of front matter cut from the source
+	title     string
+	width     int
+	styles    *styles
+	glamours  map[glamourKey]goldmarkrenderer.Renderer
+	languages map[string]chroma.Lexer // the lexers of the languages of code blocks
+	err       error                   // the first error, if any
 }
 
 func newRenderer(source []byte, opts Options) *renderer {
 	r := &renderer{
-		title:    opts.Title,
-		width:    opts.Width,
-		styles:   newStyles(opts.Palette),
-		glamours: map[glamourKey]goldmarkrenderer.Renderer{},
+		title:     opts.Title,
+		width:     opts.Width,
+		styles:    newStyles(opts.Palette),
+		glamours:  map[glamourKey]goldmarkrenderer.Renderer{},
+		languages: map[string]chroma.Lexer{},
 	}
 
 	// Front matter is metadata for other tools, so it is not shown.

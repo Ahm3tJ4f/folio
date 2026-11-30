@@ -61,15 +61,7 @@ func (r *renderer) panelLine(code string, width int) string {
 // highlight colors the code with chroma. It returns one styled line for each
 // line of code.
 func (r *renderer) highlight(code, language string) []string {
-	lexer := lexers.Get(language)
-	if lexer == nil {
-		lexer = lexers.Analyse(code)
-	}
-	if lexer == nil {
-		lexer = lexers.Fallback
-	}
-
-	tokens, err := chroma.Tokenise(chroma.Coalesce(lexer), nil, code)
+	tokens, err := chroma.Tokenise(r.lexer(code, language), nil, code)
 	if err != nil {
 		r.fail(fmt.Errorf("unable to highlight code: %w", err))
 		tokens = []chroma.Token{{Type: chroma.Text, Value: code}}
@@ -90,6 +82,24 @@ func (r *renderer) highlight(code, language string) []string {
 		lines = append(lines, line.String())
 	}
 	return lines
+}
+
+// lexer returns the lexer for the code: the lexer of its language, or else
+// the lexer that suits the code best. Looking up a language that chroma does
+// not know is slow, so each language is looked up once.
+func (r *renderer) lexer(code, language string) chroma.Lexer {
+	lexer, ok := r.languages[language]
+	if !ok {
+		lexer = lexers.Get(language)
+		r.languages[language] = lexer
+	}
+	if lexer == nil {
+		lexer = lexers.Analyse(code)
+	}
+	if lexer == nil {
+		lexer = lexers.Fallback
+	}
+	return chroma.Coalesce(lexer)
 }
 
 // expandTabs replaces each tab in the text with the spaces up to the next
