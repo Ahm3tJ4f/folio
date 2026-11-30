@@ -1,0 +1,175 @@
+// Package ui provides the pager of the folio application.
+package ui
+
+import (
+	"strings"
+	"time"
+
+	"charm.land/bubbles/v2/textinput"
+	"charm.land/bubbles/v2/viewport"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/log/v2"
+	"github.com/ahm3tj4f/folio/render"
+	"github.com/fsnotify/fsnotify"
+)
+
+const statusMessageTimeout = time.Second * 3 // how long to show status messages like "copied markdown"
+
+// NewProgram returns a Bubble Tea program that shows the markdown in the
+// pager, and a function that cleans up after it.
+func NewProgram(cfg Config, content []byte) (*tea.Program, func()) {
+	log.Debug("Starting folio", "path", cfg.Path, "theme", cfg.Theme)
+
+	watcher := newWatcher(cfg.Path)
+	cleanup := func() {
+		if watcher != nil {
+			_ = watcher.Close()
+		}
+	}
+	return tea.NewProgram(newModel(cfg, content, watcher)), cleanup
+}
+
+type state int
+
+const (
+	stateBrowse state = iota // reading the page
+	stateSearch              // typing a search
+)
+
+func (s state) String() string {
+	return map[state]string{
+		stateBrowse: "browsing the page",
+		stateSearch: "typing a search",
+	}[s]
+}
+
+type (
+	statusMessageTimeoutMsg struct{ id int }
+
+	statusMessage struct {
+		message string
+		isError bool
+	}
+)
+
+// model is the pager. It shows a document as a page in a column of text in
+// the middle of the screen.
+type model struct {
+	cfg      Config
+	styles   styles
+	content  []byte       // the markdown of the document
+	page     *render.Page // the document, set for the width of the screen
+	viewport viewport.Model
+	watcher  *fsnotify.Watcher // reports changes to the file, if any
+
+	state    state
+	showHelp bool
+	width    int // the width of the screen
+	height   int // the height of the screen
+
+	search  textinput.Model
+	query   string  // the text that the page is searched for
+	matches []match // where the query is on the page
+	current int     // the selected match, or -1
+	origin  int     // the line of the page in view when the search started
+
+	statusMessage statusMessage
+	statusID      int // counts status messages, so only the last one times out
+}
+
+func newModel(cfg Config, content []byte, watcher *fsnotify.Watcher) model {
+	vp := viewport.New()
+	vp.KeyMap.Left.SetEnabled(false)
+	vp.KeyMap.Right.SetEnabled(false)
+
+	ti := textinput.New()
+	ti.Prompt = "/"
+	ti.Placeholder = "search"
+
+	m := model{
+		cfg:      cfg,
+		content:  content,
+		page:     &render.Page{},
+		viewport: vp,
+		watcher:  watcher,
+		search:   ti,
+		current:  -1,
+	}
+	m.setStyles()
+	return m
+}
+
+func (m model) Init() tea.Cmd {
+	if m.watcher == nil {
+		return nil
+	}
+	return m.waitForChange
+}
+
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		return m, m.setSize(msg.Width, msg.Height)
+
+	case tea.KeyPressMsg:
+		if m.state == stateSearch {
+			return m.updateSearch(msg)
+		}
+		return m.updateBrowse(msg)
+
+	case fileChangedMsg:
+		return m, tea.Batch(m.reload(), m.waitForChange)
+
+	case editorFinishedMsg:
+		if msg.err != nil {
+			log.Error("unable to run editor", "error", msg.err)
+			return m, m.showStatusMessage(statusMessage{"unable to open the editor", true})
+		}
+		return m, m.reload()
+
+	case statusMessageTimeoutMsg:
+		if msg.id == m.statusID {
+			m.statusMessage = statusMessage{}
+		}
+		return m, nil
+	}
+
+	var cmds []tea.Cmd
+	var cmd tea.Cmd
+	m.viewport, cmd = m.viewport.Update(msg)
+	cmds = append(cmds, cmd)
+	if m.state == stateSearch {
+		// The search bar takes other input too, such as a paste.
+		m.search, cmd = m.search.Update(msg)
+		cmds = append(cmds, cmd)
+		m.findQuery()
+	}
+	return m, tea.Batch(cmds...)
+}
+
+func (m model) View() tea.View {
+	parts := []string{m.viewport.View()}
+	if m.showHelp {
+		parts = append(parts, m.helpView())
+	}
+	parts = append(parts, m.statusBarView())
+
+	v := tea.NewView(strings.Join(parts, "\n"))
+	v.AltScreen = true
+	v.BackgroundColor = m.styles.paper
+	v.ForegroundColor = m.styles.text
+	if m.cfg.EnableMouse {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
+	return v
+}
+
+// showStatusMessage shows a message in the status bar for a few seconds.
+func (m *model) showStatusMessage(msg statusMessage) tea.Cmd {
+	m.statusMessage = msg
+	m.statusID++
+	id := m.statusID
+	return tea.Tick(statusMessageTimeout, func(time.Time) tea.Msg {
+		return statusMessageTimeoutMsg{id}
+	})
+}

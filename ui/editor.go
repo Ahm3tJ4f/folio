@@ -1,0 +1,19 @@
+package ui
+
+import (
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/editor"
+)
+
+type editorFinishedMsg struct{ err error }
+
+func openEditor(path string, lineno int) tea.Cmd {
+	cb := func(err error) tea.Msg {
+		return editorFinishedMsg{err}
+	}
+	cmd, err := editor.Cmd("Folio", path, editor.LineNumber(lineno))
+	if err != nil {
+		return func() tea.Msg { return cb(err) }
+	}
+	return tea.ExecProcess(cmd, cb)
+}

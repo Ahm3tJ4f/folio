@@ -1,0 +1,5 @@
+folio
+dist/
+.envrc
+completions/
+manpages/
