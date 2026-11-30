@@ -149,7 +149,8 @@ func (r *renderer) page() *Page {
 
 	var rows []row
 	if r.title != "" {
-		rows = append(rows, row{text: r.styles.title.Render(r.title), line: 1})
+		title := ansi.Truncate(r.title, r.width, "…")
+		rows = append(rows, row{text: r.styles.title.Render(title), line: 1})
 	}
 	rows = r.stack(rows, doc.FirstChild(), r.width, &r.styles.body)
 
