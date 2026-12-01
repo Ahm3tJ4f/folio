@@ -66,7 +66,8 @@ func taskCheckBox(item ast.Node) *astext.TaskCheckBox {
 }
 
 // listItem renders a list item. Its blocks are indented to the start of its
-// text, and a nested list one level further than the item.
+// text, and a nested list one level further than the item. A long marker,
+// such as "10.", pushes the nested list to the start of the text too.
 func (r *renderer) listItem(item ast.Node, marker string, width int, tight bool, style *glamansi.StyleConfig) []row {
 	hang := ansi.StringWidth(marker)
 
@@ -74,7 +75,7 @@ func (r *renderer) listItem(item ast.Node, marker string, width int, tight bool,
 	for c := item.FirstChild(); c != nil; c = c.NextSibling() {
 		indent := hang
 		if c.Kind() == ast.KindList {
-			indent = levelIndent
+			indent = max(levelIndent, hang)
 		}
 		if c != item.FirstChild() && !tight {
 			rows = append(rows, row{line: r.lineOf(c)})
