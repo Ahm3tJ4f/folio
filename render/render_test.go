@@ -100,6 +100,21 @@ func TestMeasure(t *testing.T) {
 	}
 }
 
+func TestMargin(t *testing.T) {
+	tt := []struct {
+		width, measure, margin int
+	}{
+		{width: 100, measure: 78, margin: 11},
+		{width: 81, measure: 74, margin: 3},
+		{width: 10, measure: MinMeasure, margin: 0}, // the column is wider than the screen
+	}
+	for _, v := range tt {
+		if got := Margin(v.width, v.measure); got != v.margin {
+			t.Errorf("expected Margin(%d, %d) to be %d, got %d", v.width, v.measure, v.margin, got)
+		}
+	}
+}
+
 func TestFitColumns(t *testing.T) {
 	tt := []struct {
 		name    string

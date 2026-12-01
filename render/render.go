@@ -82,6 +82,13 @@ func Measure(width, limit int) int {
 	return min(limit, max(MinMeasure, width-2*sideMargin))
 }
 
+// Margin returns the space on the left of a text column that is measure
+// cells wide, in the middle of a screen that is width cells wide. A column
+// that is wider than the screen starts at its left edge.
+func Margin(width, measure int) int {
+	return max(0, (width-measure)/2)
+}
+
 // Render sets the markdown source as a page. If a part of the document fails
 // to render, Render returns the rest of the page with the error.
 func Render(source []byte, opts Options) (*Page, error) {

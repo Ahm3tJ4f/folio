@@ -164,7 +164,7 @@ func executeCLI(src *source) error {
 	measure, pad := cfg.Width, 0
 	if w, _, err := term.GetSize(int(os.Stdout.Fd())); err == nil {
 		measure = render.Measure(w, cfg.Width)
-		pad = (w - measure) / 2
+		pad = render.Margin(w, measure)
 	}
 
 	page, err := render.Render(src.content, render.Options{
