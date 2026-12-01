@@ -29,6 +29,55 @@ func TestRender(t *testing.T) {
 	}
 }
 
+// TestRenderEdges checks that unusual documents fit in the narrowest column.
+func TestRenderEdges(t *testing.T) {
+	var deep strings.Builder
+	for i := range 12 {
+		deep.WriteString(strings.Repeat("  ", i) + "- level\n")
+	}
+	wide := "|" + strings.Repeat(" head |", 12) + "\n" +
+		"|" + strings.Repeat(" - |", 12) + "\n" +
+		"|" + strings.Repeat(" cell |", 12) + "\n"
+
+	tt := []struct {
+		name   string
+		source string
+		texts  []string // texts that the page shows whole
+	}{
+		{name: "empty", source: ""},
+		{name: "only front matter", source: "---\ntitle: Notes\n---\n"},
+		{name: "crlf", source: "# Title\r\n\r\nOne\r\ntwo.\r\n", texts: []string{"Title", "One two."}},
+		{name: "deep list", source: deep.String(), texts: []string{"• level"}},
+		{name: "many columns", source: wide, texts: []string{"head", "cell"}},
+		{name: "wide characters", source: "日本語の文章はとても長くて、折り返しが必要になります。", texts: []string{"日本語"}},
+		{name: "empty code block", source: "```go\n```\n", texts: []string{"go"}},
+	}
+	for _, v := range tt {
+		page, err := Render([]byte(v.source), Options{Width: MinMeasure, Palette: Dark})
+		if err != nil {
+			t.Errorf("%s: %v", v.name, err)
+			continue
+		}
+		for i, line := range page.Lines {
+			if w := ansi.StringWidth(line); w > page.Width {
+				t.Errorf("%s: expected line %d to fit in %d cells, got %d: %q", v.name, i, page.Width, w, ansi.Strip(line))
+			}
+			if strings.ContainsAny(line, "\r\n") {
+				t.Errorf("%s: expected line %d to have no line break, got %q", v.name, i, line)
+			}
+		}
+		for _, text := range v.texts {
+			if !strings.Contains(plain(page), text) {
+				t.Errorf("%s: expected the page to show %q, got:\n%s", v.name, text, plain(page))
+			}
+		}
+		// LineOf searches the source lines, so they must not go down.
+		if !slices.IsSorted(page.sources) {
+			t.Errorf("%s: expected the source lines to go up, got %v", v.name, page.sources)
+		}
+	}
+}
+
 func TestRenderColors(t *testing.T) {
 	page, err := Render([]byte("## Section\n\n- item\n"), Options{Width: 40, Palette: Dark})
 	if err != nil {
@@ -143,6 +192,13 @@ func TestFitColumns(t *testing.T) {
 			words:   []int{50, 50},
 			width:   60,
 			want:    []int{30, 30},
+		},
+		{
+			name:    "too many columns make the table wider",
+			natural: []int{10, 10, 2},
+			words:   []int{10, 10, 2},
+			width:   6,
+			want:    []int{4, 4, 2},
 		},
 	}
 	for _, v := range tt {

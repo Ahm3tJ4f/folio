@@ -87,6 +87,9 @@ func (r *renderer) render(doc ast.Node, width int, style *glamansi.StyleConfig) 
 // style and wraps text at the width. A page asks for the same few widths
 // many times, so the renderers are kept.
 func (r *renderer) glamourRenderer(width int, style *glamansi.StyleConfig) goldmarkrenderer.Renderer {
+	// Glamour does not wrap text at a width below one cell.
+	width = max(width, 1)
+
 	key := glamourKey{width: width, style: style}
 	if gr, ok := r.glamours[key]; ok {
 		return gr

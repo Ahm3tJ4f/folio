@@ -9,11 +9,15 @@ import (
 	astext "github.com/yuin/goldmark/extension/ast"
 )
 
-const columnGap = 2 // the space between the columns of a table
+const (
+	columnGap = 2 // the space between the columns of a table
+	minColumn = 4 // the narrowest a column gets, unless its words are shorter
+)
 
 // table renders a table in the style of booktabs: the header in bold, one
 // rule under it, and space between the columns instead of lines. The table
-// spans the width of the text column.
+// spans the width of the text column. A table with too many columns to fit
+// is cut at the edge of the column.
 func (r *renderer) table(n *astext.Table, width int) []row {
 	columns := len(n.Alignments)
 	if columns == 0 {
@@ -38,7 +42,7 @@ func (r *renderer) table(n *astext.Table, width int) []row {
 	words := make([]int, columns)
 	for i, cells := range grid {
 		for j, cell := range cells {
-			lines := r.cell(cell, available, r.cellStyle(i))
+			lines := r.cell(cell, max(available, minColumn), r.cellStyle(i))
 			natural[j] = max(natural[j], maxWidth(lines))
 			words[j] = max(words[j], longestWord(lines))
 		}
@@ -72,7 +76,8 @@ func (r *renderer) table(n *astext.Table, width int) []row {
 				parts[j] = align(s, widths[j], n.Alignments[j])
 			}
 			text := strings.Join(parts, strings.Repeat(" ", columnGap))
-			rows = append(rows, row{text: strings.TrimRight(text, " "), line: rowLine})
+			text = ansi.Truncate(strings.TrimRight(text, " "), width, "")
+			rows = append(rows, row{text: text, line: rowLine})
 		}
 
 		if i == 0 {
@@ -103,10 +108,15 @@ func (r *renderer) cellStyle(i int) *glamansi.StyleConfig {
 // cells wide. Each column wants the width of its widest cell. If the columns
 // do not fit, the widest one gives up space first, but none gets narrower
 // than its longest word, so words do not break. Only when the longest words
-// do not fit side by side, the longest of them break. Space that is left
-// over is shared out evenly.
+// do not fit side by side, the longest of them break, down to minColumn
+// cells. If the columns do not fit even then, the table is wider than the
+// width. Space that is left over is shared out evenly.
 func fitColumns(natural, words []int, width int) []int {
-	floor := shrink(words, slices.Repeat([]int{1}, len(words)), width)
+	least := make([]int, len(words))
+	for i, w := range words {
+		least[i] = min(w, minColumn)
+	}
+	floor := shrink(words, least, width)
 	widths := shrink(natural, floor, width)
 
 	if spare := width - total(widths); spare > 0 {

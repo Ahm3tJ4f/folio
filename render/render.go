@@ -32,6 +32,7 @@ const (
 	sideMargin  = 3           // the least space on each side of the text column
 	pageMargin  = 3           // blank lines above and below the document
 	levelIndent = 3           // how far each level of a nested list is indented
+	minNested   = 10          // the narrowest a nested block gets, so its words do not break
 	minRule     = 3           // the shortest rule after a heading
 	ornament    = "·   ◆   ·" // the mark of a thematic break
 )
@@ -49,7 +50,9 @@ type Options struct {
 
 // A Page is a rendered document.
 type Page struct {
-	// Lines holds the styled lines of the page. None is wider than Width.
+	// Lines holds the styled lines of the page. They fit in Width, except
+	// that wrapping can let a run of hyphens at the end of a line hang past
+	// it, as in glow.
 	Lines []string
 
 	// Width is the width of the text column that the page is set in.
@@ -282,6 +285,14 @@ func rowsOf(lines []string, line int) []row {
 		rows[i] = row{text: text, line: line}
 	}
 	return rows
+}
+
+// nestIndent returns how far to indent a block that is nested in a block of
+// the width, when it is meant to be indent cells in. Deep down in a narrow
+// column, nested blocks stop moving to the right, so they keep minNested
+// cells and their words do not break into letters.
+func nestIndent(width, indent int) int {
+	return max(0, min(indent, width-minNested))
 }
 
 // indentRows moves the text of the rows n cells to the right. Blank rows

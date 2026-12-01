@@ -75,7 +75,7 @@ func (r *renderer) listItem(item ast.Node, marker string, width int, tight bool,
 	for c := item.FirstChild(); c != nil; c = c.NextSibling() {
 		indent := hang
 		if c.Kind() == ast.KindList {
-			indent = max(levelIndent, hang)
+			indent = nestIndent(width, max(levelIndent, hang))
 		}
 		if c != item.FirstChild() && !tight {
 			rows = append(rows, row{line: r.lineOf(c)})
@@ -104,8 +104,9 @@ func (r *renderer) definitionList(n *astext.DefinitionList, width int, style *gl
 			}
 			rows = append(rows, rowsOf(r.text(c, width, &r.styles.strong), r.lineOf(c))...)
 		case *astext.DefinitionDescription:
-			blocks := r.stack(nil, c.FirstChild(), width-levelIndent, style)
-			rows = append(rows, indentRows(blocks, levelIndent)...)
+			indent := nestIndent(width, levelIndent)
+			blocks := r.stack(nil, c.FirstChild(), width-indent, style)
+			rows = append(rows, indentRows(blocks, indent)...)
 		}
 	}
 	return rows
