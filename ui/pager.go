@@ -45,6 +45,8 @@ var helpColumns = [][][2]string{
 
 // updateBrowse handles a key press while the page is read.
 func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	var cmd tea.Cmd
+
 	switch msg.String() {
 	case "q", keyCtrlC:
 		return m, tea.Quit
@@ -63,7 +65,7 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.viewport.GotoBottom()
 
 	case "/":
-		return m, m.startSearch()
+		cmd = m.startSearch()
 
 	case "n":
 		m.nextMatch()
@@ -73,20 +75,20 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 	case "e":
 		if m.cfg.Path == "" {
-			return m, m.showStatusMessage(statusMessage{"stdin cannot be edited", true})
+			cmd = m.showStatusMessage(statusMessage{"stdin cannot be edited", true})
+		} else {
+			// Open the file at the line that is at the top of the screen.
+			cmd = openEditor(m.cfg.Path, m.page.SourceLine(m.viewport.YOffset()))
 		}
-		// Open the file at the line that is at the top of the screen.
-		line := m.page.SourceLine(m.viewport.YOffset())
-		return m, openEditor(m.cfg.Path, line)
 
 	case "c":
-		return m, tea.Batch(
+		cmd = tea.Batch(
 			tea.SetClipboard(string(m.content)),
 			m.showStatusMessage(statusMessage{message: "copied markdown"}),
 		)
 
 	case "r":
-		return m, m.reload()
+		cmd = m.reload()
 
 	case "t":
 		if m.cfg.Theme == "dark" {
@@ -95,18 +97,16 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.cfg.Theme = "dark"
 		}
 		m.setStyles()
-		return m, m.renderPage()
+		cmd = m.renderPage()
 
 	case "?":
 		m.toggleHelp()
 
 	default:
-		var cmd tea.Cmd
 		m.viewport, cmd = m.viewport.Update(msg)
-		return m, cmd
 	}
 
-	return m, nil
+	return m, cmd
 }
 
 // updateSearch handles a key press while a search is typed.

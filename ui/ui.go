@@ -106,10 +106,15 @@ func (m model) Init() tea.Cmd {
 	return m.waitForChange
 }
 
+// Update handles a message. The methods that change the model run before
+// the model is returned: Go does not say whether "return m, m.reload()"
+// copies m before or after reload changes it.
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmds []tea.Cmd
+
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		return m, m.setSize(msg.Width, msg.Height)
+		cmds = append(cmds, m.setSize(msg.Width, msg.Height))
 
 	case tea.KeyPressMsg:
 		if m.state == stateSearch {
@@ -118,32 +123,34 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateBrowse(msg)
 
 	case fileChangedMsg:
-		return m, tea.Batch(m.reload(), m.waitForChange)
+		cmds = append(cmds, m.reload(), m.waitForChange)
 
 	case editorFinishedMsg:
 		if msg.err != nil {
 			log.Error("unable to run editor", "error", msg.err)
-			return m, m.showStatusMessage(statusMessage{"unable to open the editor", true})
+			cmds = append(cmds, m.showStatusMessage(statusMessage{"unable to open the editor", true}))
+		} else {
+			cmds = append(cmds, m.reload())
 		}
-		return m, m.reload()
 
 	case statusMessageTimeoutMsg:
 		if msg.id == m.statusID {
 			m.statusMessage = statusMessage{}
 		}
-		return m, nil
+
+	default:
+		// Other messages, such as the mouse wheel, go to the viewport. In a
+		// search, they go to the search bar too, such as a paste.
+		var cmd tea.Cmd
+		m.viewport, cmd = m.viewport.Update(msg)
+		cmds = append(cmds, cmd)
+		if m.state == stateSearch {
+			m.search, cmd = m.search.Update(msg)
+			cmds = append(cmds, cmd)
+			m.findQuery()
+		}
 	}
 
-	var cmds []tea.Cmd
-	var cmd tea.Cmd
-	m.viewport, cmd = m.viewport.Update(msg)
-	cmds = append(cmds, cmd)
-	if m.state == stateSearch {
-		// The search bar takes other input too, such as a paste.
-		m.search, cmd = m.search.Update(msg)
-		cmds = append(cmds, cmd)
-		m.findQuery()
-	}
 	return m, tea.Batch(cmds...)
 }
 
