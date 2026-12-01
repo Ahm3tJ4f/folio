@@ -142,7 +142,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// Other messages, such as the mouse wheel, go to the viewport. In a
 		// search, they go to the search bar too, such as a paste.
 		var cmd tea.Cmd
+		top := m.viewport.YOffset()
 		m.viewport, cmd = m.viewport.Update(msg)
+		m.followViewport(top)
 		cmds = append(cmds, cmd)
 		if m.state == stateSearch {
 			m.search, cmd = m.search.Update(msg)

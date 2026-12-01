@@ -59,10 +59,12 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 
 	case "home", "g":
+		top := m.viewport.YOffset()
 		m.viewport.GotoTop()
+		m.followViewport(top)
 
 	case "end", "G":
-		m.viewport.GotoBottom()
+		m.gotoBottom()
 
 	case "/":
 		cmd = m.startSearch()
@@ -103,7 +105,9 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.toggleHelp()
 
 	default:
+		top := m.viewport.YOffset()
 		m.viewport, cmd = m.viewport.Update(msg)
+		m.followViewport(top)
 	}
 
 	return m, cmd
@@ -225,8 +229,16 @@ func (m *model) toggleHelp() {
 	m.showHelp = !m.showHelp
 	m.setViewportHeight()
 	if m.viewport.PastBottom() {
-		m.viewport.GotoBottom()
+		m.gotoBottom()
 	}
+}
+
+// gotoBottom scrolls to the bottom of the page.
+func (m *model) gotoBottom() {
+	m.viewport.GotoBottom()
+	// The viewport selects the first match in view again, even when the
+	// view was at the bottom already.
+	m.current = nearestMatch(m.matches, m.viewport.YOffset())
 }
 
 // SEARCH
@@ -292,6 +304,15 @@ func (m *model) previousMatch() {
 	m.current = (m.current - 1 + len(m.matches)) % len(m.matches)
 	m.viewport.HighlightPrevious()
 	m.showMatch(top)
+}
+
+// followViewport selects the match that the viewport selects when it has
+// scrolled from top: the first match in view, or after it. When it did not
+// move, the selection stays.
+func (m *model) followViewport(top int) {
+	if m.viewport.YOffset() != top {
+		m.current = nearestMatch(m.matches, m.viewport.YOffset())
+	}
 }
 
 // showMatch places the selected match a third of the way down the screen,

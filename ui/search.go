@@ -71,7 +71,7 @@ func visibleText(line string) (string, []int) {
 
 // nearestMatch returns the first match on the line or after it, or -1 if
 // there is none. The viewport selects the same match when it gets the
-// highlights.
+// highlights, and again each time it scrolls.
 func nearestMatch(matches []match, line int) int {
 	for i, m := range matches {
 		if m.line >= line {
