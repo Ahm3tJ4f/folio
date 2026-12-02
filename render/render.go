@@ -109,24 +109,24 @@ type row struct {
 // A renderer sets one document. It keeps the glamour renderers and the
 // lexers it finds, so it is not safe for use by more than one goroutine.
 type renderer struct {
-	source    []byte
-	breaks    []int // the offsets of the line breaks in the source
-	skipped   int   // the lines of front matter cut from the source
-	title     string
-	width     int
-	styles    *styles
-	glamours  map[glamourKey]goldmarkrenderer.Renderer
-	languages map[string]chroma.Lexer // the lexers of the languages of code blocks
-	err       error                   // the first error, if any
+	source           []byte                                   // the markdown, without front matter
+	breaks           []int                                    // the offsets of the line breaks in the source
+	skipped          int                                      // the lines of front matter cut from the source
+	title            string                                   // the name shown above the document
+	width            int                                      // the width of the text column
+	styles           *styles                                  // the styles of the palette
+	glamourRenderers map[glamourKey]goldmarkrenderer.Renderer // the glamour renderers made so far
+	languages        map[string]chroma.Lexer                  // the lexers of the languages of code blocks
+	err              error                                    // the first error, if any
 }
 
 func newRenderer(source []byte, opts Options) *renderer {
 	r := &renderer{
-		title:     opts.Title,
-		width:     opts.Width,
-		styles:    newStyles(opts.Palette),
-		glamours:  map[glamourKey]goldmarkrenderer.Renderer{},
-		languages: map[string]chroma.Lexer{},
+		title:            opts.Title,
+		width:            opts.Width,
+		styles:           newStyles(opts.Palette),
+		glamourRenderers: map[glamourKey]goldmarkrenderer.Renderer{},
+		languages:        map[string]chroma.Lexer{},
 	}
 
 	// Front matter is metadata for other tools, so it is not shown.
@@ -203,7 +203,7 @@ func (r *renderer) block(n ast.Node, width int, style *glamansi.StyleConfig) []r
 	case *ast.Heading:
 		return rowsOf(r.heading(n, width, style), r.lineOf(n))
 	case *ast.Paragraph, *ast.TextBlock:
-		return rowsOf(r.text(n, width, style), r.lineOf(n))
+		return rowsOf(r.glamourText(n, width, style), r.lineOf(n))
 	case *ast.Blockquote:
 		return r.blockquote(n, width)
 	case *ast.List:
@@ -220,7 +220,7 @@ func (r *renderer) block(n ast.Node, width int, style *glamansi.StyleConfig) []r
 		return rowsOf([]string{r.thematicBreak(width)}, r.lineOf(n))
 	default:
 		// Glamour draws the other blocks, such as HTML, whole.
-		return rowsOf(r.glamour(n, width, style), r.lineOf(n))
+		return rowsOf(r.glamourBlock(n, width, style), r.lineOf(n))
 	}
 }
 
@@ -236,7 +236,7 @@ func spaceBefore(n ast.Node) int {
 // heading renders a heading. A second-level heading opens a section, so a
 // rule runs from its title to the edge of the column.
 func (r *renderer) heading(n *ast.Heading, width int, style *glamansi.StyleConfig) []string {
-	lines := r.glamour(n, width, style)
+	lines := r.glamourBlock(n, width, style)
 	if n.Level != 2 || len(lines) == 0 {
 		return lines
 	}

@@ -23,15 +23,16 @@ type glamourKey struct {
 	style *glamansi.StyleConfig
 }
 
-// glamour renders the block n alone with glamour. It moves n into a new
+// glamourBlock renders the block n alone with glamour. It moves n into a new
 // document, so glamour sees it as the first block and puts no space before
-// it. Then it puts n back in its place.
-func (r *renderer) glamour(n ast.Node, width int, style *glamansi.StyleConfig) []string {
+// it. Then it puts n back in its place, so a loop over the blocks of the
+// document can go on to the next sibling of n.
+func (r *renderer) glamourBlock(n ast.Node, width int, style *glamansi.StyleConfig) []string {
 	parent, next := n.Parent(), n.NextSibling()
 
 	doc := ast.NewDocument()
 	doc.AppendChild(doc, n)
-	lines := r.render(doc, width, style)
+	lines := r.glamourRender(doc, width, style)
 
 	if next != nil {
 		parent.InsertBefore(parent, next, n)
@@ -41,13 +42,14 @@ func (r *renderer) glamour(n ast.Node, width int, style *glamansi.StyleConfig) [
 	return lines
 }
 
-// text renders the inline content of n as paragraphs of the width. This
-// draws the text of paragraphs, list items, table cells, and terms, without
-// the layout that glamour gives to the blocks around them.
+// glamourText renders the inline content of n with glamour, as paragraphs of
+// the width. This draws the text of paragraphs, list items, table cells, and
+// terms, without the layout that glamour gives to the blocks around them.
+// The content goes back to n when it is drawn.
 //
 // Glamour joins all lines of a paragraph, so the text is cut into one
 // paragraph for each hard line break.
-func (r *renderer) text(n ast.Node, width int, style *glamansi.StyleConfig) []string {
+func (r *renderer) glamourText(n ast.Node, width int, style *glamansi.StyleConfig) []string {
 	paragraphs := []ast.Node{ast.NewParagraph()}
 	for c := n.FirstChild(); c != nil; c = n.FirstChild() {
 		paragraph := paragraphs[len(paragraphs)-1]
@@ -61,15 +63,15 @@ func (r *renderer) text(n ast.Node, width int, style *glamansi.StyleConfig) []st
 	for _, paragraph := range paragraphs {
 		doc := ast.NewDocument()
 		doc.AppendChild(doc, paragraph)
-		lines = append(lines, r.render(doc, width, style)...)
+		lines = append(lines, r.glamourRender(doc, width, style)...)
 		moveChildren(n, paragraph)
 	}
 	return lines
 }
 
-// render renders the document with glamour. It returns the lines without
-// the padding and the blank lines that glamour puts around them.
-func (r *renderer) render(doc ast.Node, width int, style *glamansi.StyleConfig) []string {
+// glamourRender renders the document with glamour. It returns the lines
+// without the padding and the blank lines that glamour puts around them.
+func (r *renderer) glamourRender(doc ast.Node, width int, style *glamansi.StyleConfig) []string {
 	var buf bytes.Buffer
 	if err := r.glamourRenderer(width, style).Render(&buf, r.source, doc); err != nil {
 		r.fail(fmt.Errorf("unable to render markdown: %w", err))
@@ -91,13 +93,13 @@ func (r *renderer) glamourRenderer(width int, style *glamansi.StyleConfig) goldm
 	width = max(width, 1)
 
 	key := glamourKey{width: width, style: style}
-	if gr, ok := r.glamours[key]; ok {
+	if gr, ok := r.glamourRenderers[key]; ok {
 		return gr
 	}
 
 	ar := glamansi.NewRenderer(glamansi.Options{WordWrap: width, Styles: *style})
 	gr := goldmarkrenderer.NewRenderer(goldmarkrenderer.WithNodeRenderers(util.Prioritized(ar, 1000)))
-	r.glamours[key] = gr
+	r.glamourRenderers[key] = gr
 	return gr
 }
 

@@ -93,7 +93,7 @@ func (r *renderer) cell(cell *astext.TableCell, width int, style *glamansi.Style
 	if cell == nil {
 		return nil
 	}
-	return r.text(cell, width, style)
+	return r.glamourText(cell, width, style)
 }
 
 // cellStyle returns the glamour styles for the cells of row i of a table.

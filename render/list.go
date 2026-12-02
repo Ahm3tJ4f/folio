@@ -102,7 +102,7 @@ func (r *renderer) definitionList(n *astext.DefinitionList, width int, style *gl
 			if prev := c.PreviousSibling(); prev != nil && prev.Kind() == astext.KindDefinitionDescription {
 				rows = append(rows, row{line: r.lineOf(c)})
 			}
-			rows = append(rows, rowsOf(r.text(c, width, &r.styles.strong), r.lineOf(c))...)
+			rows = append(rows, rowsOf(r.glamourText(c, width, &r.styles.strong), r.lineOf(c))...)
 		case *astext.DefinitionDescription:
 			indent := nestIndent(width, levelIndent)
 			blocks := r.stack(nil, c.FirstChild(), width-indent, style)
