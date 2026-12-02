@@ -8,8 +8,9 @@ type Config struct {
 	// that suits the system.
 	Theme string `env:"FOLIO_THEME" envDefault:"auto"`
 
-	// Width is the widest that the text column gets, in cells.
-	Width int `env:"FOLIO_WIDTH" envDefault:"78"`
+	// MaxWidth is the widest that the text column gets, in cells. On a
+	// narrower screen, the column is narrower.
+	MaxWidth int `env:"FOLIO_WIDTH" envDefault:"78"`
 
 	// EnableMouse lets the mouse wheel scroll the page.
 	EnableMouse bool `env:"FOLIO_ENABLE_MOUSE" envDefault:"true"`

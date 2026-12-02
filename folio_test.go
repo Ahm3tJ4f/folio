@@ -61,8 +61,8 @@ func TestConfigEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Theme != "auto" || cfg.Width != 78 || !cfg.EnableMouse {
-		t.Errorf("expected the defaults auto, 78, and true, got %q, %d, and %t", cfg.Theme, cfg.Width, cfg.EnableMouse)
+	if cfg.Theme != "auto" || cfg.MaxWidth != 78 || !cfg.EnableMouse {
+		t.Errorf("expected the defaults auto, 78, and true, got %q, %d, and %t", cfg.Theme, cfg.MaxWidth, cfg.EnableMouse)
 	}
 
 	t.Setenv("FOLIO_THEME", "light")
@@ -72,8 +72,8 @@ func TestConfigEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Theme != "light" || cfg.Width != 60 || cfg.EnableMouse {
-		t.Errorf("expected light, 60, and false, got %q, %d, and %t", cfg.Theme, cfg.Width, cfg.EnableMouse)
+	if cfg.Theme != "light" || cfg.MaxWidth != 60 || cfg.EnableMouse {
+		t.Errorf("expected light, 60, and false, got %q, %d, and %t", cfg.Theme, cfg.MaxWidth, cfg.EnableMouse)
 	}
 }
 

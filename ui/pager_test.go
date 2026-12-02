@@ -15,7 +15,7 @@ func TestSelectedMatch(t *testing.T) {
 	for i := range 40 {
 		fmt.Fprintf(&doc, "Paragraph %d has a word in it.\n\n", i+1)
 	}
-	m := newModel(Config{Theme: "dark", Width: 78}, []byte(doc.String()), nil)
+	m := newModel(Config{Theme: "dark", MaxWidth: 78}, []byte(doc.String()), nil)
 	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 12})
 	m = update(t, m, keys("/", "w", "o", "r", "d", "enter")...)
 

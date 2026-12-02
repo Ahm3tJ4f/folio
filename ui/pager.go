@@ -147,7 +147,7 @@ func (m *model) setSize(width, height int) tea.Cmd {
 	m.setViewportHeight()
 
 	var cmd tea.Cmd
-	if m.page.Width != render.Measure(width, m.cfg.Width) {
+	if m.page.Width != m.measure() {
 		cmd = m.renderPage()
 	}
 
@@ -164,6 +164,11 @@ func (m *model) setViewportHeight() {
 		height -= lipgloss.Height(m.helpView())
 	}
 	m.viewport.SetHeight(max(0, height))
+}
+
+// measure returns the width of the text column on the screen.
+func (m model) measure() int {
+	return render.Measure(m.width, m.cfg.MaxWidth)
 }
 
 // margin returns the space on the left of the text column.
@@ -190,7 +195,7 @@ func (m *model) renderPage() tea.Cmd {
 
 	page, err := render.Render(m.content, render.Options{
 		Title:   m.cfg.Title(),
-		Width:   render.Measure(m.width, m.cfg.Width),
+		Width:   m.measure(),
 		Palette: render.Themes[m.cfg.Theme],
 	})
 	m.page = page

@@ -122,7 +122,7 @@ func validateOptions(cmd *cobra.Command) error {
 		cfg.Theme = theme
 	}
 	if cmd.Flags().Changed("width") {
-		cfg.Width = width
+		cfg.MaxWidth = width
 	}
 	if cmd.Flags().Changed("mouse") {
 		cfg.EnableMouse = mouse
@@ -131,7 +131,7 @@ func validateOptions(cmd *cobra.Command) error {
 	if _, ok := render.Themes[cfg.Theme]; !ok && cfg.Theme != "auto" {
 		return fmt.Errorf("specified theme does not exist: %s", cfg.Theme)
 	}
-	if cfg.Width < render.MinMeasure {
+	if cfg.MaxWidth < render.MinMeasure {
 		return fmt.Errorf("width must be at least %d", render.MinMeasure)
 	}
 	return nil
@@ -161,9 +161,9 @@ func execute(_ *cobra.Command, args []string) error {
 // executeCLI prints the page. On a terminal, the text column is centered, as
 // in the pager.
 func executeCLI(src *source) error {
-	measure, pad := cfg.Width, 0
+	measure, pad := cfg.MaxWidth, 0
 	if w, _, err := term.GetSize(int(os.Stdout.Fd())); err == nil {
-		measure = render.Measure(w, cfg.Width)
+		measure = render.Measure(w, cfg.MaxWidth)
 		pad = render.Margin(w, measure)
 	}
 
