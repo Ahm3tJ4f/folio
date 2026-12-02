@@ -86,7 +86,7 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "c":
 		cmd = tea.Batch(
 			tea.SetClipboard(string(m.content)),
-			m.showStatusMessage(statusMessage{message: "copied markdown"}),
+			m.showStatusMessage(statusMessage{"copied markdown", false}),
 		)
 
 	case "r":
