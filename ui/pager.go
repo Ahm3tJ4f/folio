@@ -198,6 +198,7 @@ func (m *model) renderPage() tea.Cmd {
 		Width:   m.measure(),
 		Palette: render.Themes[m.cfg.Theme],
 	})
+	log.Info("page rendered", "width", page.Width, "lines", len(page.Lines), "state", m.state)
 	m.page = page
 	m.viewport.SetContentLines(page.Lines)
 	m.viewport.SetYOffset(page.LineOf(line) + offset)
