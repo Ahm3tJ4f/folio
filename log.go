@@ -10,6 +10,8 @@ import (
 	gap "github.com/muesli/go-app-paths"
 )
 
+// getLogFilePath returns the path of the log file, in the cache directory of
+// the user.
 func getLogFilePath() (string, error) {
 	dir, err := gap.NewScope(gap.User, "folio").CacheDir()
 	if err != nil {
@@ -18,6 +20,8 @@ func getLogFilePath() (string, error) {
 	return filepath.Join(dir, "folio.log"), nil
 }
 
+// setupLog sends the log to the log file, and returns a function that closes
+// it. If the file cannot be opened, nothing is logged.
 func setupLog() (func() error, error) {
 	log.SetOutput(io.Discard)
 	// Log to file, if set

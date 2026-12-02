@@ -58,8 +58,9 @@ type source struct {
 }
 
 // sourceFromArg reads the document that the argument names: a file, or the
-// README of a directory. "-" stands for stdin, and so does no argument when
-// stdin is a pipe. Else no argument stands for the working directory.
+// README of a directory. "-" reads stdin. With no argument, it reads stdin
+// if stdin is a pipe or a file, and else the README of the working
+// directory.
 func sourceFromArg(arg string) (*source, error) {
 	if arg == "-" || (arg == "" && stdinIsPipe()) {
 		b, err := io.ReadAll(os.Stdin)
@@ -101,7 +102,8 @@ func findReadme(dir string) (string, error) {
 	return "", fmt.Errorf("no README found in %s", dir)
 }
 
-// stdinIsPipe reports whether stdin is a pipe or a file, not a terminal.
+// stdinIsPipe reports whether stdin is a pipe or a file. A device, such as a
+// terminal or /dev/null, is neither, so a document is not read from it.
 func stdinIsPipe() bool {
 	stat, err := os.Stdin.Stat()
 	if err != nil {
@@ -137,6 +139,8 @@ func validateOptions(cmd *cobra.Command) error {
 	return nil
 }
 
+// execute reads the document and shows it in the pager. With --print, or
+// when the output is not a terminal, it prints the page instead.
 func execute(_ *cobra.Command, args []string) error {
 	var arg string
 	if len(args) > 0 {
@@ -189,6 +193,7 @@ func executeCLI(src *source) error {
 	return nil
 }
 
+// runTUI shows the document in the pager until the user quits.
 func runTUI(src *source) error {
 	prog, cleanup := ui.NewProgram(cfg, src.content)
 	defer cleanup()

@@ -24,6 +24,7 @@ type styles struct {
 	search   textinput.Styles
 }
 
+// newStyles returns the styles of the pager in the colors of the palette.
 func newStyles(p render.Palette) styles {
 	fg := func(c string) lipgloss.Style {
 		return lipgloss.NewStyle().Foreground(lipgloss.Color(c))

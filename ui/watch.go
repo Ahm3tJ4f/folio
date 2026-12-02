@@ -11,6 +11,8 @@ import (
 
 const reloadDelay = time.Millisecond * 100 // how long writes to the file must settle before a reload
 
+// fileChangedMsg is sent when the file has changed and the writes have
+// settled.
 type fileChangedMsg struct{}
 
 // newWatcher returns a watcher for the file at the path, or nil if there is

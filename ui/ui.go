@@ -16,7 +16,8 @@ import (
 const statusMessageTimeout = time.Second * 3 // how long to show status messages like "copied markdown"
 
 // NewProgram returns a Bubble Tea program that shows the markdown in the
-// pager, and a function that cleans up after it.
+// pager, and a function to call after the program has run, which stops
+// watching the file.
 func NewProgram(cfg Config, content []byte) (*tea.Program, func()) {
 	log.Debug("Starting folio", "path", cfg.Path, "theme", cfg.Theme)
 
@@ -29,6 +30,7 @@ func NewProgram(cfg Config, content []byte) (*tea.Program, func()) {
 	return tea.NewProgram(newModel(cfg, content, watcher)), cleanup
 }
 
+// state is what the pager is doing.
 type state int
 
 const (
@@ -36,6 +38,7 @@ const (
 	stateSearch              // typing a search
 )
 
+// String returns the state in words, for the log.
 func (s state) String() string {
 	return map[state]string{
 		stateBrowse: "browsing the page",
@@ -44,8 +47,12 @@ func (s state) String() string {
 }
 
 type (
+	// statusMessageTimeoutMsg is sent when the status message with the id
+	// has been shown long enough.
 	statusMessageTimeoutMsg struct{ id int }
 
+	// statusMessage is a message in the status bar, such as "copied
+	// markdown".
 	statusMessage struct {
 		message string
 		isError bool
@@ -77,6 +84,8 @@ type model struct {
 	statusID      int // counts status messages, so only the last one times out
 }
 
+// newModel returns the pager for the markdown. The page is set when the
+// pager learns the size of the screen.
 func newModel(cfg Config, content []byte, watcher *fsnotify.Watcher) model {
 	vp := viewport.New()
 	vp.KeyMap.Left.SetEnabled(false)
@@ -99,6 +108,7 @@ func newModel(cfg Config, content []byte, watcher *fsnotify.Watcher) model {
 	return m
 }
 
+// Init starts to watch the file for changes, if there is a file.
 func (m model) Init() tea.Cmd {
 	if m.watcher == nil {
 		return nil
@@ -156,6 +166,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, tea.Batch(cmds...)
 }
 
+// View returns the page in view, the help if it is open, and the status
+// bar, on the paper of the theme.
 func (m model) View() tea.View {
 	parts := []string{m.viewport.View()}
 	if m.showHelp {

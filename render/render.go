@@ -120,6 +120,8 @@ type renderer struct {
 	err              error                                    // the first error, if any
 }
 
+// newRenderer returns a renderer for the markdown source. It cuts the front
+// matter from the source, and notes where the lines of the source start.
 func newRenderer(source []byte, opts Options) *renderer {
 	r := &renderer{
 		title:            opts.Title,

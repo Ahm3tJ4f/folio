@@ -92,6 +92,7 @@ type styles struct {
 	tokens map[chroma.TokenType]lipgloss.Style // code styles, made on first use
 }
 
+// newStyles returns the styles of a page in the colors of the palette.
 func newStyles(p Palette) *styles {
 	fg := func(c string) lipgloss.Style {
 		return lipgloss.NewStyle().Foreground(lipgloss.Color(c))
