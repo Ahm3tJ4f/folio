@@ -37,21 +37,21 @@ folio -p README.md    # print the page instead of opening the pager
 
 ## Keys
 
-| Key                  | Action                                     |
-| -------------------- | ------------------------------------------ |
-| `j` `k`, `↓` `↑`     | Scroll down, up                            |
-| `f` `b`, `space`     | Page down, up                              |
-| `d` `u`              | Half page down, up                         |
-| `g` `G`              | Top, bottom                                |
-| `/`                  | Search                                     |
-| `n` `N`              | Next match, previous match                 |
-| `esc`                | Clear the search                           |
-| `e`                  | Edit the file at the line at the top       |
-| `c`                  | Copy the markdown                          |
-| `r`                  | Reload                                     |
-| `t`                  | Switch between the dark and light themes   |
-| `?`                  | Help                                       |
-| `q`                  | Quit                                       |
+| Key                             | Action                                   |
+| ------------------------------- | ---------------------------------------- |
+| `j` `k`, `↓` `↑`                | Scroll down, up                          |
+| `f` `b`, `pgdn` `pgup`, `space` | Page down, up                            |
+| `d` `u`                         | Half page down, up                       |
+| `g` `G`, `home` `end`           | Top, bottom                              |
+| `/`                             | Search                                   |
+| `n` `N`                         | Next match, previous match               |
+| `esc`                           | Clear the search                         |
+| `e`                             | Edit the file at the line at the top     |
+| `c`                             | Copy the markdown                        |
+| `r`                             | Reload                                   |
+| `t`                             | Switch between the dark and light themes |
+| `?`                             | Help                                     |
+| `q`                             | Quit                                     |
 
 ## Configuration
 

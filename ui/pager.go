@@ -23,9 +23,11 @@ var helpColumns = [][][2]string{
 	{
 		{"k/↑", "up"},
 		{"j/↓", "down"},
-		{"b/f", "page up/down"},
+		{"b/pgup", "page up"},
+		{"f/pgdn", "page down"},
 		{"u/d", "half page up/down"},
-		{"g/G", "top/bottom"},
+		{"g/home", "top"},
+		{"G/end", "bottom"},
 	},
 	{
 		{"/", "search"},
