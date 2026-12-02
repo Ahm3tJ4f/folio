@@ -51,6 +51,8 @@ func TestRenderEdges(t *testing.T) {
 		{name: "many columns", source: wide, texts: []string{"head", "cell"}},
 		{name: "wide characters", source: "日本語の文章はとても長くて、折り返しが必要になります。", texts: []string{"日本語"}},
 		{name: "empty code block", source: "```go\n```\n", texts: []string{"go"}},
+		{name: "deep quote", source: strings.Repeat(">", 12) + " quote\n", texts: []string{"quote"}},
+		{name: "code in a deep list", source: deep.String() + strings.Repeat(" ", 24) + "```\n" + strings.Repeat(" ", 24) + "code\n" + strings.Repeat(" ", 24) + "```\n", texts: []string{"code"}},
 	}
 	for _, v := range tt {
 		page, err := Render([]byte(v.source), Options{Width: MinMeasure, Palette: Dark})
