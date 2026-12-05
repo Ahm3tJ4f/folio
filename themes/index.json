@@ -14,5 +14,11 @@
   {"id":"catppuccin-macchiato","name":"Catppuccin Macchiato","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"},
   {"id":"catppuccin-macchiato-no-italics","name":"Catppuccin Macchiato - No Italics","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"},
   {"id":"catppuccin-mocha","name":"Catppuccin Mocha","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"},
-  {"id":"catppuccin-mocha-no-italics","name":"Catppuccin Mocha - No Italics","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"}
+  {"id":"catppuccin-mocha-no-italics","name":"Catppuccin Mocha - No Italics","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"},
+  {"id":"gruvbox-dark","name":"Gruvbox Dark","appearance":"dark","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
+  {"id":"gruvbox-dark-hard","name":"Gruvbox Dark Hard","appearance":"dark","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
+  {"id":"gruvbox-dark-soft","name":"Gruvbox Dark Soft","appearance":"dark","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
+  {"id":"gruvbox-light","name":"Gruvbox Light","appearance":"light","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
+  {"id":"gruvbox-light-hard","name":"Gruvbox Light Hard","appearance":"light","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
+  {"id":"gruvbox-light-soft","name":"Gruvbox Light Soft","appearance":"light","author":"Zed Industries","source":"https://github.com/zed-industries/zed"}
 ]
