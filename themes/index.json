@@ -1,1 +1,8 @@
-[]
+[
+  {"id":"ayu-dark","name":"Ayu Dark","appearance":"dark","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
+  {"id":"ayu-glass-dark","name":"Ayu Glass Dark","appearance":"dark","author":"jansol","source":"https://github.com/jansol/zed-ayu-glass"},
+  {"id":"ayu-glass-light","name":"Ayu Glass Light","appearance":"light","author":"jansol","source":"https://github.com/jansol/zed-ayu-glass"},
+  {"id":"ayu-glass-mirage","name":"Ayu Glass Mirage","appearance":"dark","author":"jansol","source":"https://github.com/jansol/zed-ayu-glass"},
+  {"id":"ayu-light","name":"Ayu Light","appearance":"light","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
+  {"id":"ayu-mirage","name":"Ayu Mirage","appearance":"dark","author":"Zed Industries","source":"https://github.com/zed-industries/zed"}
+]
