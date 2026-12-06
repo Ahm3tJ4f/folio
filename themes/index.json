@@ -53,5 +53,19 @@
   {"id":"tokyo-night-light","name":"Tokyo Night Light","appearance":"light","author":"Tokyo Night: Zed Theme Importer","source":"https://github.com/ssaunderss/zed-tokyo-night"},
   {"id":"tokyo-night-moon","name":"Tokyo Night Moon","appearance":"dark","author":"Tokyo Night: Zed Theme Importer","source":"https://github.com/ssaunderss/zed-tokyo-night"},
   {"id":"tokyo-night-storm","name":"Tokyo Night Storm","appearance":"dark","author":"Tokyo Night: Zed Theme Importer","source":"https://github.com/ssaunderss/zed-tokyo-night"},
-  {"id":"vscode-dark-modern","name":"VSCode Dark Modern","appearance":"dark","author":"kcamcam","source":"https://github.com/kcamcam/vscode_dark_modern.zed"}
+  {"id":"vscode-dark-modern","name":"VSCode Dark Modern","appearance":"dark","author":"kcamcam","source":"https://github.com/kcamcam/vscode_dark_modern.zed"},
+  {"id":"zedokai","name":"Zedokai","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-classic","name":"Zedokai Classic","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-darker","name":"Zedokai Darker","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-darker-classic","name":"Zedokai Darker Classic","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-darker-filter-machine","name":"Zedokai Darker (Filter Machine)","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-darker-filter-octagon","name":"Zedokai Darker (Filter Octagon)","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-darker-filter-ristretto","name":"Zedokai Darker (Filter Ristretto)","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-darker-filter-spectrum","name":"Zedokai Darker (Filter Spectrum)","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-filter-machine","name":"Zedokai (Filter Machine)","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-filter-octagon","name":"Zedokai (Filter Octagon)","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-filter-ristretto","name":"Zedokai (Filter Ristretto)","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-filter-spectrum","name":"Zedokai (Filter Spectrum)","appearance":"dark","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-light","name":"Zedokai Light","appearance":"light","author":"slymax","source":"https://github.com/slymax/zedokai"},
+  {"id":"zedokai-light-filter-sun","name":"Zedokai Light (Filter Sun)","appearance":"light","author":"slymax","source":"https://github.com/slymax/zedokai"}
 ]
