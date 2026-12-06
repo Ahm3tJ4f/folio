@@ -1,0 +1,77 @@
+[1;38;5;233mTitle with [m[1;38;5;31;48;5;255mcode[m
+
+[38;5;235mA paragraph that is long enough to wrap across two lines at[m
+[38;5;235mforty. Soft break here, and a [m]8;;https://charm.sh[38;5;67mref link[m]8;;[38;5;235m and[m
+]8;;https://auto.link[38;5;67mhttps://auto.link[m]8;;[38;5;235m.[m
+
+
+[1;38;5;68m1. Numbered heading[m  [38;5;244m───────────────────────────────────────[m
+
+[1;38;5;90m◆ Third level[m
+
+[38;5;235m▎[m [3;38;5;240mA quote that is long enough to wrap across two lines at[m
+[38;5;235m▎[m [3;38;5;240mforty.[m
+[38;5;235m▎[m
+[38;5;235m▎[m [3;38;5;240mSecond quote paragraph.[m
+
+[38;5;68m✓ [m[38;5;240mDone task[m
+[38;5;68m○ [m[38;5;235mOpen task[m
+[38;5;68m• [m[38;5;235mPlain item continued on a second source line.[m
+
+[1;38;5;233mKey[m                         [1;38;5;233mAction[m
+[38;5;240m────────────────────────────────────────────────────────────[m
+[38;5;31;48;5;255mj[m[38;5;235m / [m[38;5;31;48;5;255mk[m                       [38;5;235mScroll [m]8;;https://charm.sh[38;5;67mCharm[m]8;;
+
+[38;5;235mhtml block[m
+
+[1;38;5;65m◇ Fourth level[m
+
+[1;38;5;101m› Fifth level[m
+
+[3;38;5;240mSixth level[m
+
+[38;5;68m1. [m[38;5;235mLoose item one.[m
+
+   [38;5;235mA second paragraph in the item.[m
+
+[38;5;68m2. [m[38;5;235mLoose item two.[m
+
+     [3;38;5;240msh[m
+   [48;5;255m                                                         [m
+   [48;5;255m  [m[38;5;68;48;5;255mecho[m[38;5;235;48;5;255m [m[38;5;71;48;5;255m"code in an item"[m[48;5;255m                                 [m
+   [48;5;255m                                                         [m
+
+[38;5;235mNumbers line up:[m
+
+[38;5;68m 8. [m[38;5;235mEight[m
+[38;5;68m 9. [m[38;5;235mNine[m
+[38;5;68m10. [m[38;5;235mTen[m
+    [38;5;68m◦ [m[38;5;235mnested under ten[m
+
+[38;5;235mAn indented code block:[m
+
+[48;5;255m                                                            [m
+[48;5;255m  [m[38;5;235;48;5;255mindented code block[m[48;5;255m                                       [m
+[48;5;255m                                                            [m
+
+[38;5;235m▎[m [38;5;68m• [m[3;38;5;240ma list in a quote[m
+[38;5;235m▎[m [38;5;68m• [m[3;38;5;240mwith [m[1;3;38;5;233mbold[m[3;38;5;240m text[m
+
+[1;38;5;233mTerm[m
+   [38;5;235mThe definition of the term.[m
+
+[1;38;5;233mAnother term[m
+   [38;5;235mIts definition.[m
+
+[38;5;235mA hard line break[m
+[38;5;235mends this line,[m
+[38;5;235mand this one.[m
+
+]8;;image.png[38;5;240m▣ alt text[m]8;;
+
+[1;38;5;233mLeft[m                          [1;38;5;233mCenter[m                   [1;38;5;233mRight[m
+[38;5;240m────────────────────────────────────────────────────────────[m
+[38;5;235ma[m                                [38;5;235mb[m                         [38;5;235mc[m
+[38;5;235mlonger cell[m                     [38;5;235mmid[m                        [38;5;235m1[m
+
+                         [38;5;244m·   ◆   ·[m

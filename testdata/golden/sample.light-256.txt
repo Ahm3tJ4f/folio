@@ -1,0 +1,46 @@
+[1;38;5;233mField notes[m
+
+[38;5;235mAn opening paragraph with [m[1;38;5;233mstrong words[m[38;5;235m, [m[3;38;5;235mgentle emphasis[m[38;5;235m, a[m
+[38;5;31;48;5;255mcode span[m[38;5;235m, [m[9;38;5;244ma deleted idea[m[38;5;235m, and a [m]8;;https://charm.sh[38;5;67mlink to Charm[m]8;;[38;5;235m. Good reading[m
+[38;5;235mneeds a calm column and a clear rhythm.[m
+
+
+[1;38;5;68mTypography[m  [38;5;244m────────────────────────────────────────────────[m
+
+[38;5;235m▎[m [3;38;5;240mSimplicity is the ultimate sophistication. A quote should[m
+[38;5;235m▎[m [3;38;5;240mfeel quieter than the text around it, and step back from[m
+[38;5;235m▎[m [3;38;5;240mthe page.[m
+
+[1;38;5;90m◆ Lists[m
+
+[38;5;68m• [m[38;5;235mA short item.[m
+[38;5;68m• [m[38;5;235mA long item that wraps across more than one line, so we[m
+  [38;5;235mcan see how the continuation lines sit under the bullet[m
+  [38;5;235mtext.[m
+   [38;5;68m◦ [m[38;5;235mA nested item with [m[38;5;31;48;5;255minline code[m[38;5;235m.[m
+   [38;5;68m◦ [m[38;5;235mAnother nested item.[m
+[38;5;68m• [m[38;5;235mA final item.[m
+
+[38;5;68m1. [m[38;5;235mFirst step.[m
+[38;5;68m2. [m[38;5;235mSecond step, with a longer explanation that also wraps[m
+   [38;5;235macross more than one line of the column.[m
+[38;5;68m3. [m[38;5;235mThird step.[m
+
+[38;5;68m✓ [m[38;5;240mDone task[m
+[38;5;68m○ [m[38;5;235mOpen task[m
+
+[1;38;5;65m◇ A fourth-level heading[m
+
+  [3;38;5;240mpython[m
+[48;5;255m                                                            [m
+[48;5;255m  [m[38;5;133;48;5;255mdef[m[38;5;235;48;5;255m [m[38;5;68;48;5;255mgreet[m[38;5;235;48;5;255m(name: [m[38;5;68;48;5;255mstr[m[38;5;235;48;5;255m) [m[38;5;67;48;5;255m->[m[38;5;235;48;5;255m [m[38;5;68;48;5;255mstr[m[38;5;235;48;5;255m:[m[48;5;255m                              [m
+[48;5;255m  [m[38;5;235;48;5;255m    [m[38;5;248;48;5;255m# Say hello politely[m[48;5;255m                                  [m
+[48;5;255m  [m[38;5;235;48;5;255m    [m[38;5;133;48;5;255mreturn[m[38;5;235;48;5;255m [m[38;5;71;48;5;255mf"Hello, [m[38;5;130;48;5;255m{[m[38;5;235;48;5;255mname[m[38;5;130;48;5;255m}[m[38;5;71;48;5;255m!"[m[38;5;235;48;5;255m  [m[38;5;248;48;5;255m# 42[m[48;5;255m                        [m
+[48;5;255m                                                            [m
+
+                         [38;5;244m·   ◆   ·[m
+
+[1;38;5;233mKey[m              [1;38;5;233mAction[m            [1;38;5;233mNote[m
+[38;5;240m────────────────────────────────────────────────────────────[m
+[38;5;31;48;5;255mj[m[38;5;235m / [m[38;5;31;48;5;255mk[m            [38;5;235mScroll[m            [38;5;235mMouse works too[m
+[38;5;31;48;5;255mc[m                [38;5;235mCopy[m              [38;5;235mWhole document[m

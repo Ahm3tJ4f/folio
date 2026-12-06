@@ -1,0 +1,82 @@
+# Kitchen sink 🚀
+
+Some emphasis, strong, deleted, `code span`, [Ctrl]+[C], and a link
+https://example.com. A footnote¹ and another². Auto:
+https://auto.example.com and me@example.com.
+
+▎ ● Note
+▎ Useful information that users should know.
+
+▎ ▲ Warning
+▎ Urgent info that needs immediate user attention to avoid problems.
+▎
+▎ • with a list
+▎ • of two
+
+▎ ✦ Tip
+▎ Short.
+
+
+HTML  ──────────────────────────────────────────────────────────────────
+
+                                 ▣ Logo
+                 Centered bold and a link https://x.dev
+
+▸ Click to expand
+
+Hidden content.
+
+Inline bold and italic and marked text&entities © 2025.
+
+
+Code  ──────────────────────────────────────────────────────────────────
+
+  go
+  package main
+
+  import "fmt"
+
+  // main is the entry point.
+  func main() {
+      fmt.Println("hello, 世界") // a very long comment that should wr
+  ap around the panel edge when the column is narrow enough
+  }
+
+  no language
+
+  unknownlang
+  some text
+
+
+中文标题  ──────────────────────────────────────────────────────────────
+
+这是一个很长的中文段落，用来测试宽字符的换行是否正确。这是一个很长的中文
+段落，用来测试宽字符的换行是否正确。
+
+Feature  Supported                                                 Notes
+────────────────────────────────────────────────────────────────────────
+Tables      yes         A long cell that needs to wrap when the table is
+                                        narrow because it has many words
+
+`code`     bold                                       link https://e.com
+
+1. One
+   ◦ nested bullet
+      ▪ deeper bullet
+         • deepest bullet
+2. Two
+   1. nested number
+
+✓ done
+○ todo
+
+Term
+   Definition
+
+                               ·   ◆   ·
+
+────────────
+
+¹ The first footnote.
+² The second footnote, with `code` and more text to wrap around the
+  column edge nicely.
