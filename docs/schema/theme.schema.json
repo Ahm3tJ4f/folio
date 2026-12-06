@@ -1,0 +1,3112 @@
+{
+  "$id": "https://raw.githubusercontent.com/ahm3tj4f/folio/main/docs/schema/theme.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "description": "A theme of folio, the markdown reader for the terminal. A theme file sets only what is different from the theme that it extends.",
+  "properties": {
+    "$schema": {
+      "description": "The address of the JSON schema of theme files. Editors use it to complete and to check the file.",
+      "type": "string"
+    },
+    "alerts": {
+      "additionalProperties": false,
+      "description": "Alerts, which are quotes that start with a mark such as [!NOTE].",
+      "properties": {
+        "caution": {
+          "additionalProperties": false,
+          "description": "Alerts that start with [!CAUTION].",
+          "properties": {
+            "color": {
+              "description": "The color of the bar and of the label.",
+              "type": "string"
+            },
+            "icon": {
+              "description": "The mark before the label.",
+              "type": "string"
+            },
+            "label": {
+              "description": "The label, such as Note.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "important": {
+          "additionalProperties": false,
+          "description": "Alerts that start with [!IMPORTANT].",
+          "properties": {
+            "color": {
+              "description": "The color of the bar and of the label.",
+              "type": "string"
+            },
+            "icon": {
+              "description": "The mark before the label.",
+              "type": "string"
+            },
+            "label": {
+              "description": "The label, such as Note.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "note": {
+          "additionalProperties": false,
+          "description": "Alerts that start with [!NOTE].",
+          "properties": {
+            "color": {
+              "description": "The color of the bar and of the label.",
+              "type": "string"
+            },
+            "icon": {
+              "description": "The mark before the label.",
+              "type": "string"
+            },
+            "label": {
+              "description": "The label, such as Note.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "tip": {
+          "additionalProperties": false,
+          "description": "Alerts that start with [!TIP].",
+          "properties": {
+            "color": {
+              "description": "The color of the bar and of the label.",
+              "type": "string"
+            },
+            "icon": {
+              "description": "The mark before the label.",
+              "type": "string"
+            },
+            "label": {
+              "description": "The label, such as Note.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "warning": {
+          "additionalProperties": false,
+          "description": "Alerts that start with [!WARNING].",
+          "properties": {
+            "color": {
+              "description": "The color of the bar and of the label.",
+              "type": "string"
+            },
+            "icon": {
+              "description": "The mark before the label.",
+              "type": "string"
+            },
+            "label": {
+              "description": "The label, such as Note.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "appearance": {
+      "description": "Tells if the paper of the theme is dark or light.",
+      "enum": [
+        "dark",
+        "light"
+      ],
+      "type": "string"
+    },
+    "author": {
+      "description": "The person who made the theme.",
+      "type": "string"
+    },
+    "blockquote": {
+      "additionalProperties": false,
+      "description": "Block quotes.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bar": {
+          "description": "The character of the bar beside the quote.",
+          "type": "string"
+        },
+        "bar_color": {
+          "description": "The color of the bar.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "code": {
+      "additionalProperties": false,
+      "description": "Code in a line of text.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the element.",
+          "type": "string"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the element.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "code_block": {
+      "additionalProperties": false,
+      "description": "Code blocks.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "caption": {
+          "additionalProperties": false,
+          "description": "The name of the language above the code.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "line_number": {
+          "additionalProperties": false,
+          "description": "The numbers of the lines.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "line_numbers": {
+          "description": "Show the number of each line.",
+          "type": "boolean"
+        },
+        "padding": {
+          "description": "The space on each side of the code, in cells.",
+          "type": "integer"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        },
+        "wrap": {
+          "description": "Wrap long lines. If false, long lines are cut at the edge of the column.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "emphasis": {
+      "additionalProperties": false,
+      "description": "Emphasized text, such as *this*.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "extends": {
+      "description": "The name of the theme that this theme starts from. The file then sets only the fields that are different. The default is the standard look of folio.",
+      "type": "string"
+    },
+    "footnote": {
+      "additionalProperties": false,
+      "description": "The number of a footnote.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "h1": {
+      "additionalProperties": false,
+      "description": "Headings of level 1.",
+      "properties": {
+        "align": {
+          "description": "Where the heading is in the column. The default is left.",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "type": "string"
+        },
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the heading, such as a mark.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line.",
+          "enum": [
+            "none",
+            "fill",
+            "below"
+          ],
+          "type": "string"
+        },
+        "rule_color": {
+          "description": "The color of the rule. The default is the color of the heading.",
+          "type": "string"
+        },
+        "rule_glyph": {
+          "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "space_before": {
+          "description": "The number of blank lines before the heading. The least is 1.",
+          "type": "integer"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the heading.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        },
+        "uppercase": {
+          "description": "Show the heading in capital letters.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "h2": {
+      "additionalProperties": false,
+      "description": "Headings of level 2.",
+      "properties": {
+        "align": {
+          "description": "Where the heading is in the column. The default is left.",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "type": "string"
+        },
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the heading, such as a mark.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line.",
+          "enum": [
+            "none",
+            "fill",
+            "below"
+          ],
+          "type": "string"
+        },
+        "rule_color": {
+          "description": "The color of the rule. The default is the color of the heading.",
+          "type": "string"
+        },
+        "rule_glyph": {
+          "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "space_before": {
+          "description": "The number of blank lines before the heading. The least is 1.",
+          "type": "integer"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the heading.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        },
+        "uppercase": {
+          "description": "Show the heading in capital letters.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "h3": {
+      "additionalProperties": false,
+      "description": "Headings of level 3.",
+      "properties": {
+        "align": {
+          "description": "Where the heading is in the column. The default is left.",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "type": "string"
+        },
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the heading, such as a mark.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line.",
+          "enum": [
+            "none",
+            "fill",
+            "below"
+          ],
+          "type": "string"
+        },
+        "rule_color": {
+          "description": "The color of the rule. The default is the color of the heading.",
+          "type": "string"
+        },
+        "rule_glyph": {
+          "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "space_before": {
+          "description": "The number of blank lines before the heading. The least is 1.",
+          "type": "integer"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the heading.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        },
+        "uppercase": {
+          "description": "Show the heading in capital letters.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "h4": {
+      "additionalProperties": false,
+      "description": "Headings of level 4.",
+      "properties": {
+        "align": {
+          "description": "Where the heading is in the column. The default is left.",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "type": "string"
+        },
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the heading, such as a mark.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line.",
+          "enum": [
+            "none",
+            "fill",
+            "below"
+          ],
+          "type": "string"
+        },
+        "rule_color": {
+          "description": "The color of the rule. The default is the color of the heading.",
+          "type": "string"
+        },
+        "rule_glyph": {
+          "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "space_before": {
+          "description": "The number of blank lines before the heading. The least is 1.",
+          "type": "integer"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the heading.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        },
+        "uppercase": {
+          "description": "Show the heading in capital letters.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "h5": {
+      "additionalProperties": false,
+      "description": "Headings of level 5.",
+      "properties": {
+        "align": {
+          "description": "Where the heading is in the column. The default is left.",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "type": "string"
+        },
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the heading, such as a mark.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line.",
+          "enum": [
+            "none",
+            "fill",
+            "below"
+          ],
+          "type": "string"
+        },
+        "rule_color": {
+          "description": "The color of the rule. The default is the color of the heading.",
+          "type": "string"
+        },
+        "rule_glyph": {
+          "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "space_before": {
+          "description": "The number of blank lines before the heading. The least is 1.",
+          "type": "integer"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the heading.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        },
+        "uppercase": {
+          "description": "Show the heading in capital letters.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "h6": {
+      "additionalProperties": false,
+      "description": "Headings of level 6.",
+      "properties": {
+        "align": {
+          "description": "Where the heading is in the column. The default is left.",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "type": "string"
+        },
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the heading, such as a mark.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line.",
+          "enum": [
+            "none",
+            "fill",
+            "below"
+          ],
+          "type": "string"
+        },
+        "rule_color": {
+          "description": "The color of the rule. The default is the color of the heading.",
+          "type": "string"
+        },
+        "rule_glyph": {
+          "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "space_before": {
+          "description": "The number of blank lines before the heading. The least is 1.",
+          "type": "integer"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the heading.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        },
+        "uppercase": {
+          "description": "Show the heading in capital letters.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "heading": {
+      "additionalProperties": false,
+      "description": "Headings of all levels. The keys h1 to h6 set what is different for one level.",
+      "properties": {
+        "align": {
+          "description": "Where the heading is in the column. The default is left.",
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
+          "type": "string"
+        },
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the heading, such as a mark.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line.",
+          "enum": [
+            "none",
+            "fill",
+            "below"
+          ],
+          "type": "string"
+        },
+        "rule_color": {
+          "description": "The color of the rule. The default is the color of the heading.",
+          "type": "string"
+        },
+        "rule_glyph": {
+          "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "space_before": {
+          "description": "The number of blank lines before the heading. The least is 1.",
+          "type": "integer"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the heading.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        },
+        "uppercase": {
+          "description": "Show the heading in capital letters.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "image": {
+      "additionalProperties": false,
+      "description": "The description of an image.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the element.",
+          "type": "string"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the element.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "key": {
+      "additionalProperties": false,
+      "description": "The name of a key in a <kbd> element.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "prefix": {
+          "description": "Text to show before the element.",
+          "type": "string"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "suffix": {
+          "description": "Text to show after the element.",
+          "type": "string"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "link": {
+      "additionalProperties": false,
+      "description": "The text of a link.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "link_url": {
+      "additionalProperties": false,
+      "description": "The address of a link, when it is shown after the text.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "list": {
+      "additionalProperties": false,
+      "description": "Lists and task lists.",
+      "properties": {
+        "bullets": {
+          "description": "The bullets of lists without numbers: one for each level. Deeper levels start again from the first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "done": {
+          "additionalProperties": false,
+          "description": "The text of a task that is done.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "indent": {
+          "description": "How far a list in a list is moved to the right, in cells.",
+          "type": "integer"
+        },
+        "marker": {
+          "additionalProperties": false,
+          "description": "Bullets, numbers, and task marks.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "task_done": {
+          "description": "The mark of a task that is done.",
+          "type": "string"
+        },
+        "task_todo": {
+          "description": "The mark of a task that is not done.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": {
+      "description": "The name of the theme.",
+      "type": "string"
+    },
+    "pager": {
+      "additionalProperties": false,
+      "description": "The parts of the pager around the page.",
+      "properties": {
+        "border": {
+          "additionalProperties": false,
+          "description": "The frame of a list, such as the outline.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "error": {
+          "additionalProperties": false,
+          "description": "Error messages in the status line.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "help_key": {
+          "additionalProperties": false,
+          "description": "Keys in the help.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "help_text": {
+          "additionalProperties": false,
+          "description": "The text beside the keys in the help.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "item": {
+          "additionalProperties": false,
+          "description": "The items of a list.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "item_detail": {
+          "additionalProperties": false,
+          "description": "The quiet text beside an item of a list.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "match": {
+          "additionalProperties": false,
+          "description": "Search matches.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "position": {
+          "additionalProperties": false,
+          "description": "The position in the document, at the right of the status line.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "prompt": {
+          "additionalProperties": false,
+          "description": "The prompt of the search and of the lists.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "selected_item": {
+          "additionalProperties": false,
+          "description": "The selected item of a list.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "selected_match": {
+          "additionalProperties": false,
+          "description": "The selected search match.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "status": {
+          "additionalProperties": false,
+          "description": "Messages in the status line.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "palette": {
+      "additionalProperties": false,
+      "description": "The named colors of the theme. Styles refer to these colors by name.",
+      "properties": {
+        "accent": {
+          "description": "The main accent color: section headings and list markers.",
+          "type": "string"
+        },
+        "blue": {
+          "description": "Blue.",
+          "type": "string"
+        },
+        "cyan": {
+          "description": "Cyan.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "The quietest text: rules, link addresses, and deleted text.",
+          "type": "string"
+        },
+        "green": {
+          "description": "Green.",
+          "type": "string"
+        },
+        "highlight": {
+          "description": "The background of search matches and of the selected item in a list.",
+          "type": "string"
+        },
+        "link": {
+          "description": "The text of links.",
+          "type": "string"
+        },
+        "magenta": {
+          "description": "Magenta.",
+          "type": "string"
+        },
+        "muted": {
+          "description": "Text that steps back: quotes, captions, and the status line.",
+          "type": "string"
+        },
+        "orange": {
+          "description": "Orange.",
+          "type": "string"
+        },
+        "panel": {
+          "description": "The background of code.",
+          "type": "string"
+        },
+        "paper": {
+          "description": "The background of the page.",
+          "type": "string"
+        },
+        "purple": {
+          "description": "Purple.",
+          "type": "string"
+        },
+        "red": {
+          "description": "Red.",
+          "type": "string"
+        },
+        "strong": {
+          "description": "Text that stands out: strong text, the title, and the top heading.",
+          "type": "string"
+        },
+        "text": {
+          "description": "Body text.",
+          "type": "string"
+        },
+        "yellow": {
+          "description": "Yellow.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "rule": {
+      "additionalProperties": false,
+      "description": "Thematic breaks, written as --- in markdown.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "fill": {
+          "description": "Repeat the mark from edge to edge of the column.",
+          "type": "boolean"
+        },
+        "glyph": {
+          "description": "The mark of the break. It is shown in the middle of the column.",
+          "type": "string"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "source": {
+      "description": "Where the theme comes from, such as the address of its repository.",
+      "type": "string"
+    },
+    "strikethrough": {
+      "additionalProperties": false,
+      "description": "Deleted text, such as ~~this~~.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "strong": {
+      "additionalProperties": false,
+      "description": "Strong text, such as **this**.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "syntax": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "background": {
+            "description": "The color behind the text.",
+            "type": "string"
+          },
+          "bold": {
+            "description": "Show the text in bold.",
+            "type": "boolean"
+          },
+          "color": {
+            "description": "The color of the text.",
+            "type": "string"
+          },
+          "faint": {
+            "description": "Show the text with less intensity.",
+            "type": "boolean"
+          },
+          "italic": {
+            "description": "Show the text in italics.",
+            "type": "boolean"
+          },
+          "strikethrough": {
+            "description": "Strike the text through.",
+            "type": "boolean"
+          },
+          "underline": {
+            "description": "Underline the text.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "description": "The styles of the code in code blocks. The keys are names such as keyword, string, and comment.",
+      "properties": {
+        "attribute": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "boolean": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "comment": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "comment.doc": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "constant": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "deleted": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "emphasis": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "error": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "function": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "function.builtin": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "heading": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "inserted": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "keyword": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "keyword.import": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "keyword.operator": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "label": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "namespace": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "number": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "operator": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "preproc": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "property": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "punctuation": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "string": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "string.escape": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "string.regex": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "string.special": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "strong": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "tag": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "text": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "type": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "variable": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "variable.special": {
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "table": {
+      "additionalProperties": false,
+      "description": "Tables.",
+      "properties": {
+        "border": {
+          "description": "The lines of the table. booktabs draws one rule below the header. grid and rounded draw a line around each cell.",
+          "enum": [
+            "booktabs",
+            "grid",
+            "rounded",
+            "none"
+          ],
+          "type": "string"
+        },
+        "border_color": {
+          "description": "The color of the lines.",
+          "type": "string"
+        },
+        "expand": {
+          "description": "Make a table without a frame as wide as the column. If false, the table is as wide as its text.",
+          "type": "boolean"
+        },
+        "header": {
+          "additionalProperties": false,
+          "description": "The cells of the header.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "term": {
+      "additionalProperties": false,
+      "description": "A term in a definition list.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "text": {
+      "additionalProperties": false,
+      "description": "Body text.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "title": {
+      "additionalProperties": false,
+      "description": "The name of the document above the page.",
+      "properties": {
+        "background": {
+          "description": "The color behind the text.",
+          "type": "string"
+        },
+        "bold": {
+          "description": "Show the text in bold.",
+          "type": "boolean"
+        },
+        "color": {
+          "description": "The color of the text.",
+          "type": "string"
+        },
+        "faint": {
+          "description": "Show the text with less intensity.",
+          "type": "boolean"
+        },
+        "italic": {
+          "description": "Show the text in italics.",
+          "type": "boolean"
+        },
+        "strikethrough": {
+          "description": "Strike the text through.",
+          "type": "boolean"
+        },
+        "underline": {
+          "description": "Underline the text.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "title": "folio theme",
+  "type": "object"
+}
