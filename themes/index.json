@@ -5,6 +5,7 @@
   {"id":"ayu-glass-mirage","name":"Ayu Glass Mirage","appearance":"dark","author":"jansol","source":"https://github.com/jansol/zed-ayu-glass"},
   {"id":"ayu-light","name":"Ayu Light","appearance":"light","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
   {"id":"ayu-mirage","name":"Ayu Mirage","appearance":"dark","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
+  {"id":"carbonfox","name":"Carbonfox","appearance":"dark","author":"cange","source":"https://github.com/cange/nightfox.zed"},
   {"id":"catppuccin-espresso","name":"Catppuccin Espresso","appearance":"dark","author":"Jens Lystad \u003cjens@lystad.io\u003e","source":"https://github.com/jenslys/zed-catppuccin-blur"},
   {"id":"catppuccin-frappe","name":"Catppuccin Frappé","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"},
   {"id":"catppuccin-frappe-no-italics","name":"Catppuccin Frappé - No Italics","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"},
@@ -15,6 +16,9 @@
   {"id":"catppuccin-macchiato-no-italics","name":"Catppuccin Macchiato - No Italics","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"},
   {"id":"catppuccin-mocha","name":"Catppuccin Mocha","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"},
   {"id":"catppuccin-mocha-no-italics","name":"Catppuccin Mocha - No Italics","appearance":"dark","author":"Catppuccin \u003creleases@catppuccin.com\u003e","source":"https://github.com/catppuccin/zed"},
+  {"id":"dawnfox","name":"Dawnfox","appearance":"light","author":"cange","source":"https://github.com/cange/nightfox.zed"},
+  {"id":"dayfox","name":"Dayfox","appearance":"light","author":"cange","source":"https://github.com/cange/nightfox.zed"},
+  {"id":"duskfox","name":"Duskfox","appearance":"dark","author":"cange","source":"https://github.com/cange/nightfox.zed"},
   {"id":"github-dark","name":"GitHub Dark","appearance":"dark","author":"Pyae Sone Aung","source":"https://github.com/PyaeSoneAungRgn/github-zed-theme"},
   {"id":"github-dark-colorblind","name":"GitHub Dark Colorblind","appearance":"dark","author":"Pyae Sone Aung","source":"https://github.com/PyaeSoneAungRgn/github-zed-theme"},
   {"id":"github-dark-dimmed","name":"GitHub Dark Dimmed","appearance":"dark","author":"Pyae Sone Aung","source":"https://github.com/PyaeSoneAungRgn/github-zed-theme"},
@@ -29,5 +33,12 @@
   {"id":"gruvbox-dark-soft","name":"Gruvbox Dark Soft","appearance":"dark","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
   {"id":"gruvbox-light","name":"Gruvbox Light","appearance":"light","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
   {"id":"gruvbox-light-hard","name":"Gruvbox Light Hard","appearance":"light","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
-  {"id":"gruvbox-light-soft","name":"Gruvbox Light Soft","appearance":"light","author":"Zed Industries","source":"https://github.com/zed-industries/zed"}
+  {"id":"gruvbox-light-soft","name":"Gruvbox Light Soft","appearance":"light","author":"Zed Industries","source":"https://github.com/zed-industries/zed"},
+  {"id":"nightfox","name":"Nightfox","appearance":"dark","author":"cange","source":"https://github.com/cange/nightfox.zed"},
+  {"id":"nordfox","name":"Nordfox","appearance":"dark","author":"cange","source":"https://github.com/cange/nightfox.zed"},
+  {"id":"terafox","name":"Terafox","appearance":"dark","author":"cange","source":"https://github.com/cange/nightfox.zed"},
+  {"id":"tokyo-night","name":"Tokyo Night","appearance":"dark","author":"Tokyo Night: Zed Theme Importer","source":"https://github.com/ssaunderss/zed-tokyo-night"},
+  {"id":"tokyo-night-light","name":"Tokyo Night Light","appearance":"light","author":"Tokyo Night: Zed Theme Importer","source":"https://github.com/ssaunderss/zed-tokyo-night"},
+  {"id":"tokyo-night-moon","name":"Tokyo Night Moon","appearance":"dark","author":"Tokyo Night: Zed Theme Importer","source":"https://github.com/ssaunderss/zed-tokyo-night"},
+  {"id":"tokyo-night-storm","name":"Tokyo Night Storm","appearance":"dark","author":"Tokyo Night: Zed Theme Importer","source":"https://github.com/ssaunderss/zed-tokyo-night"}
 ]
