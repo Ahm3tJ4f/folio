@@ -2,18 +2,25 @@
 package main
 
 import (
+	"bufio"
+	"context"
+	"errors"
 	"fmt"
-	"io"
 	"os"
-	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 
-	"charm.land/lipgloss/v2"
-	"github.com/ahm3tj4f/folio/render"
-	"github.com/ahm3tj4f/folio/ui"
-	"github.com/caarlos0/env/v11"
+	"github.com/ahm3tj4f/folio"
+	"github.com/ahm3tj4f/folio/internal/tui"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
+)
+
+const (
+	colorAuto   = "auto"
+	colorAlways = "always"
+	colorNever  = "never"
 )
 
 var (
@@ -22,183 +29,314 @@ var (
 	// CommitSHA as provided by goreleaser.
 	CommitSHA = ""
 
-	readmeNames = []string{"README.md", "README", "Readme.md", "Readme", "readme.md", "readme"}
-	theme       string
-	width       int
-	printPage   bool
-	mouse       bool
+	// cfg holds the settings: the defaults, the config file, the
+	// environment, and the flags.
+	cfg settings
 
-	// cfg is the configuration: the environment, overridden by the flags.
-	cfg ui.Config
+	// flags holds the flags that are not settings.
+	flags struct {
+		print       bool
+		color       string
+		section     string
+		lines       string
+		raw         bool
+		lineNumbers bool
+		paper       bool
+		json        bool
+	}
 
 	rootCmd = &cobra.Command{
-		Use:   "folio [FILE|DIR]",
+		Use:   "folio [FILE|DIR|URL|-]",
 		Short: "Read markdown in the terminal, set like a book",
-		Long: paragraph(
-			fmt.Sprintf("\nRead markdown in the terminal, %s.", keyword("set like a book")),
-		),
-		SilenceErrors:    false,
+		Long: `Read markdown in the terminal, set like a book.
+
+Folio shows a document in a pager when it writes to a terminal, and prints
+it as plain text when it writes to a pipe or a file. With no argument, it
+reads the README of the working directory, or stdin if markdown is piped in.`,
+		Example: `  folio README.md                  read a file in the pager
+  folio docs                       read the README of a directory
+  cat notes.md | folio             read from stdin
+  folio -p README.md               print the page
+  folio -t tokyo-night README.md   use a theme
+  folio -s install README.md       show one section
+  folio -s install --raw README.md print the markdown of one section
+  folio outline README.md          list the headings
+  folio info --json README.md      describe the document as JSON
+  folio themes                     list the themes`,
+		SilenceErrors:    true,
 		SilenceUsage:     true,
 		TraverseChildren: true,
 		Args:             cobra.MaximumNArgs(1),
 		ValidArgsFunction: func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
-			return nil, cobra.ShellCompDirectiveDefault
+			return []string{"md", "markdown", "mdx"}, cobra.ShellCompDirectiveFilterFileExt
 		},
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
-			return validateOptions(cmd)
+			var err error
+			if cfg, err = loadSettings(cmd.Flags()); err != nil {
+				return err
+			}
+			switch flags.color {
+			case colorAuto, colorAlways, colorNever:
+			default:
+				return fmt.Errorf("color must be %q, %q, or %q, got %q", colorAuto, colorAlways, colorNever, flags.color)
+			}
+			addUserThemes()
+			return nil
 		},
 		RunE: execute,
 	}
 )
 
-// source is a markdown document.
-type source struct {
-	content []byte
-	path    string // the absolute path of the file, or empty for stdin
+// addUserThemes adds the themes in the themes directory of the user to the
+// themes of folio. A theme file that cannot be read is reported, and the
+// others are still added.
+var addUserThemes = sync.OnceFunc(func() {
+	dir := themesDir()
+	if _, err := os.Stat(dir); err != nil {
+		return
+	}
+	if err := folio.AddThemeDir(dir); err != nil {
+		warn(err)
+	}
+})
+
+// warn writes the error to stderr. The work goes on.
+func warn(err error) {
+	fmt.Fprintln(os.Stderr, "folio: warning:", err)
 }
 
-// sourceFromArg reads the document that the argument names: a file, or the
-// README of a directory. "-" reads stdin. With no argument, it reads stdin
-// if stdin is a pipe or a file, and else the README of the working
-// directory.
-func sourceFromArg(arg string) (*source, error) {
-	if arg == "-" || (arg == "" && stdinIsPipe()) {
-		b, err := io.ReadAll(os.Stdin)
-		if err != nil {
-			return nil, fmt.Errorf("unable to read from stdin: %w", err)
-		}
-		return &source{content: b}, nil
-	}
-
-	path, err := filepath.Abs(arg)
-	if err != nil {
-		return nil, fmt.Errorf("unable to get absolute path: %w", err)
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return nil, fmt.Errorf("unable to stat file: %w", err)
-	}
-	if info.IsDir() {
-		if path, err = findReadme(path); err != nil {
-			return nil, err
-		}
-	}
-
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("unable to open file: %w", err)
-	}
-	return &source{content: b, path: path}, nil
-}
-
-// findReadme returns the path of the README in the directory.
-func findReadme(dir string) (string, error) {
-	for _, name := range readmeNames {
-		path := filepath.Join(dir, name)
-		if info, err := os.Stat(path); err == nil && !info.IsDir() {
-			return path, nil
-		}
-	}
-	return "", fmt.Errorf("no README found in %s", dir)
-}
-
-// stdinIsPipe reports whether stdin is a pipe or a file. A device, such as a
-// terminal or /dev/null, is neither, so a document is not read from it.
-func stdinIsPipe() bool {
-	stat, err := os.Stdin.Stat()
-	if err != nil {
-		return false
-	}
-	return stat.Mode()&os.ModeCharDevice == 0
-}
-
-// validateOptions reads the configuration from the environment and the
-// flags, and checks it.
-func validateOptions(cmd *cobra.Command) error {
-	// Read the environment, then let the flags override it.
-	var err error
-	if cfg, err = env.ParseAs[ui.Config](); err != nil {
-		return fmt.Errorf("error parsing config: %w", err)
-	}
-	if cmd.Flags().Changed("theme") {
-		cfg.Theme = theme
-	}
-	if cmd.Flags().Changed("width") {
-		cfg.MaxWidth = width
-	}
-	if cmd.Flags().Changed("mouse") {
-		cfg.EnableMouse = mouse
-	}
-
-	if _, ok := render.Themes[cfg.Theme]; !ok && cfg.Theme != "auto" {
-		return fmt.Errorf("specified theme does not exist: %s", cfg.Theme)
-	}
-	if cfg.MaxWidth < render.MinMeasure {
-		return fmt.Errorf("width must be at least %d", render.MinMeasure)
-	}
-	return nil
-}
-
-// execute reads the document and shows it in the pager. With --print, or
-// when the output is not a terminal, it prints the page instead.
-func execute(_ *cobra.Command, args []string) error {
+// load reads the document that the arguments name, and returns it with the
+// part that the --section and --lines flags select.
+func load(ctx context.Context, args []string) (*source, *folio.Document, error) {
 	var arg string
 	if len(args) > 0 {
 		arg = args[0]
 	}
-	src, err := sourceFromArg(arg)
+	src, err := sourceFromArg(ctx, arg)
+	if err != nil {
+		return nil, nil, err
+	}
+	doc, err := selectPart(folio.Parse(src.content))
+	if err != nil {
+		return nil, nil, err
+	}
+	return src, doc, nil
+}
+
+// selectPart returns the part of the document that the --section and
+// --lines flags select, or the whole document.
+func selectPart(doc *folio.Document) (*folio.Document, error) {
+	if flags.section != "" {
+		var err error
+		if doc, err = doc.Section(flags.section); err != nil {
+			return nil, err //nolint:wrapcheck
+		}
+	}
+	if flags.lines != "" {
+		from, to, err := parseLines(flags.lines)
+		if err != nil {
+			return nil, err
+		}
+		if to == 0 {
+			to = doc.LastLine()
+		}
+		doc = doc.Lines(max(from, doc.FirstLine()), min(to, doc.LastLine()))
+	}
+	return doc, nil
+}
+
+// parseLines reads a range of lines, such as "10:20", "10:", ":20", or
+// "10". An end of zero stands for the last line.
+func parseLines(s string) (from, to int, err error) {
+	first, last, isRange := strings.Cut(strings.ReplaceAll(s, "-", ":"), ":")
+	number := func(text string, empty int) int {
+		if text == "" {
+			return empty
+		}
+		n, convErr := strconv.Atoi(text)
+		if convErr != nil || n < 1 {
+			err = fmt.Errorf("lines must be a range such as 10:20, got %q", s)
+		}
+		return n
+	}
+	if !isRange && first == "" {
+		return 0, 0, fmt.Errorf("lines must be a range such as 10:20, got %q", s)
+	}
+	from = number(first, 1)
+	if !isRange {
+		return from, from, err
+	}
+	to = number(last, 0)
+	if err == nil && to != 0 && to < from {
+		err = fmt.Errorf("the first line of %q is after the last", s)
+	}
+	return from, to, err
+}
+
+// execute reads the document and shows it in the pager. With --print, or
+// when the output is not a terminal, it prints the page instead. With
+// --raw, it prints the markdown.
+func execute(cmd *cobra.Command, args []string) error {
+	src, doc, err := load(cmd.Context(), args)
 	if err != nil {
 		return err
 	}
-
-	cfg.Path = src.path
-	if cfg.Theme == "auto" {
-		cfg.Theme = systemTheme()
+	if flags.raw {
+		return writeRaw(doc.Source())
 	}
 
-	if printPage || !term.IsTerminal(int(os.Stdout.Fd())) {
-		return executeCLI(src)
+	tty := term.IsTerminal(int(os.Stdout.Fd()))
+	if flags.print || !tty {
+		return printPage(src, doc, tty)
 	}
-	return runTUI(src)
+	return runPager(src)
 }
 
-// executeCLI prints the page. On a terminal, the text column is centered, as
-// in the pager.
-func executeCLI(src *source) error {
-	measure, pad := cfg.MaxWidth, 0
-	if w, _, err := term.GetSize(int(os.Stdout.Fd())); err == nil {
-		measure = render.Measure(w, cfg.MaxWidth)
-		pad = render.Margin(w, measure)
+// writeRaw writes the markdown to stdout, with a line break at the end.
+func writeRaw(markdown []byte) error {
+	out := bufio.NewWriter(os.Stdout)
+	_, _ = out.Write(markdown)
+	if len(markdown) > 0 && markdown[len(markdown)-1] != '\n' {
+		_ = out.WriteByte('\n')
 	}
-
-	page, err := render.Render(src.content, render.Options{
-		Title:   cfg.Title(),
-		Width:   measure,
-		Palette: render.Themes[cfg.Theme],
-	})
-	if err != nil {
-		return fmt.Errorf("unable to render markdown: %w", err)
-	}
-
-	var b strings.Builder
-	for _, line := range page.Lines {
-		if line != "" {
-			b.WriteString(strings.Repeat(" ", pad) + line)
-		}
-		b.WriteString("\n")
-	}
-	if _, err := lipgloss.Print(b.String()); err != nil {
-		return fmt.Errorf("unable to print page: %w", err)
+	if err := out.Flush(); err != nil {
+		return fmt.Errorf("unable to write: %w", err)
 	}
 	return nil
 }
 
-// runTUI shows the document in the pager until the user quits.
-func runTUI(src *source) error {
-	prog, cleanup := ui.NewProgram(cfg, src.content)
+// colorProfile returns the colors that the output can show, as the --color
+// flag and the environment say.
+func colorProfile() folio.ColorProfile {
+	switch flags.color {
+	case colorNever:
+		return folio.NoTTY
+	case colorAlways:
+		environ := []string{"CLICOLOR_FORCE=1"}
+		for _, v := range os.Environ() {
+			if !strings.HasPrefix(v, "NO_COLOR=") {
+				environ = append(environ, v)
+			}
+		}
+		return max(folio.DetectColorProfile(os.Stdout, environ), folio.ANSI)
+	default:
+		return folio.DetectColorProfile(os.Stdout, os.Environ())
+	}
+}
+
+// newRenderer returns a renderer with the theme of the settings, for the
+// width and the colors, and with the other options.
+func newRenderer(width int, profile folio.ColorProfile, opts ...folio.Option) (*folio.Renderer, error) {
+	appearance := systemTheme
+	if profile <= folio.ASCII {
+		// Without colors, a dark theme and a light theme look the same.
+		appearance = func() string { return themeDark }
+	}
+	theme, err := loadTheme(cfg.themeName(appearance))
+	if err != nil {
+		return nil, err
+	}
+
+	all := []folio.Option{
+		folio.WithTheme(theme),
+		folio.WithWidth(width),
+		folio.WithColorProfile(profile),
+		folio.WithLinks(cfg.Links),
+	}
+	r, err := folio.New(append(all, opts...)...)
+	if err != nil {
+		return nil, fmt.Errorf("unable to use the theme: %w", err)
+	}
+	return r, nil
+}
+
+// loadTheme returns the theme with the name, with the style of the
+// settings and of the flags laid over it.
+func loadTheme(name string) (*folio.Theme, error) {
+	theme, err := cfg.loadTheme(name)
+	if err != nil {
+		return nil, err
+	}
+	if flags.lineNumbers {
+		if theme, err = theme.Patch([]byte(`{"code_block": {"line_numbers": true}}`)); err != nil {
+			return nil, fmt.Errorf("unable to turn line numbers on: %w", err)
+		}
+	}
+	return theme, nil
+}
+
+// printPage prints the page. On a terminal, the text column is centered, as
+// in the pager.
+func printPage(src *source, doc *folio.Document, tty bool) error {
+	width, screen, margin := cfg.Width, 0, 0
+	if w, _, err := term.GetSize(int(os.Stdout.Fd())); tty && err == nil {
+		screen = w
+		width = folio.Measure(w, cfg.Width)
+		margin = folio.Margin(w, width)
+	}
+
+	var opts []folio.Option
+	if tty && src.name != "" && flags.section == "" && flags.lines == "" {
+		opts = append(opts, folio.WithTitle(src.name))
+	}
+	if flags.paper {
+		opts = append(opts, folio.WithPaper(true), folio.WithMargin(1))
+	}
+	r, err := newRenderer(width, colorProfile(), opts...)
+	if err != nil {
+		return err
+	}
+	page, renderErr := r.RenderDocument(doc)
+
+	out := bufio.NewWriterSize(os.Stdout, 64<<10)
+	pad := strings.Repeat(" ", margin)
+	for _, line := range page.Lines {
+		switch {
+		case flags.paper && screen > 0:
+			_, _ = out.WriteString(r.Paint(pad+line, screen))
+		case line != "":
+			_, _ = out.WriteString(pad)
+			_, _ = out.WriteString(line)
+		}
+		_ = out.WriteByte('\n')
+	}
+	if err := out.Flush(); err != nil {
+		return fmt.Errorf("unable to print the page: %w", err)
+	}
+	if renderErr != nil {
+		return fmt.Errorf("unable to render a part of the document: %w", renderErr)
+	}
+	return nil
+}
+
+// runPager shows the document in the pager until the user quits.
+func runPager(src *source) error {
+	opts := []folio.Option{
+		folio.WithColorProfile(colorProfile()),
+		folio.WithLinks(cfg.Links),
+	}
+	whole := flags.section == "" && flags.lines == ""
+	if src.name != "" && whole {
+		opts = append(opts, folio.WithTitle(src.name))
+	}
+
+	prog, cleanup, err := tui.NewProgram(tui.Config{
+		Path:        src.path,
+		Theme:       cfg.themeName(systemTheme),
+		DarkTheme:   cfg.DarkTheme,
+		LightTheme:  cfg.LightTheme,
+		MaxWidth:    cfg.Width,
+		EnableMouse: cfg.Mouse,
+		Options:     opts,
+		LoadTheme:   loadTheme,
+		Select:      selectPart,
+	}, src.content)
+	if err != nil {
+		return err //nolint:wrapcheck
+	}
 	defer cleanup()
 	if _, err := prog.Run(); err != nil {
-		return fmt.Errorf("unable to run tui program: %w", err)
+		return fmt.Errorf("unable to run the pager: %w", err)
 	}
 	return nil
 }
@@ -206,15 +344,41 @@ func runTUI(src *source) error {
 func main() {
 	closer, err := setupLog()
 	if err != nil {
-		fmt.Println(err)
+		fmt.Fprintln(os.Stderr, "folio:", err)
 		os.Exit(1)
 	}
-	if err := rootCmd.Execute(); err != nil {
-		_ = closer()
-		os.Exit(1)
-	}
+	err = rootCmd.Execute()
 	_ = closer()
+	if err != nil {
+		os.Exit(report(err))
+	}
 }
+
+// report writes the error to stderr, with a hint if it has none, and
+// returns the exit status for it.
+func report(err error) int {
+	fmt.Fprintln(os.Stderr, "folio:", err)
+	// An error that names what is close needs no more help.
+	hinted := strings.ContainsAny(err.Error(), "?\n")
+	switch {
+	case errors.Is(err, folio.ErrSectionNotFound):
+		if !hinted {
+			fmt.Fprintln(os.Stderr, `Run "folio outline" on the document to list its headings.`)
+		}
+		return exitNotFound
+	case errors.Is(err, folio.ErrThemeNotFound):
+		if !hinted {
+			fmt.Fprintln(os.Stderr, `Run "folio themes" to list the themes.`)
+		}
+		return exitNotFound
+	default:
+		return 1
+	}
+}
+
+// exitNotFound is the exit status when a section or a theme is not found.
+// A script can tell it from other errors.
+const exitNotFound = 3
 
 func init() {
 	if len(CommitSHA) >= 7 {
@@ -227,8 +391,62 @@ func init() {
 	rootCmd.Version = Version
 	rootCmd.InitDefaultCompletionCmd()
 
-	rootCmd.Flags().StringVarP(&theme, "theme", "t", "auto", "color theme: auto, dark, or light")
-	rootCmd.Flags().IntVarP(&width, "width", "w", 78, "widest the text column gets")
-	rootCmd.Flags().BoolVarP(&printPage, "print", "p", false, "print the page instead of opening the pager")
-	rootCmd.Flags().BoolVarP(&mouse, "mouse", "m", true, "scroll with the mouse wheel")
+	// The flags that select a theme, a part of the document, and the form
+	// of the output count for the commands below the root too.
+	pf := rootCmd.PersistentFlags()
+	pf.StringP("theme", "t", themeAuto, "theme: a name, a file, or auto, dark, light")
+	pf.IntP("width", "w", 78, "widest the text column gets")
+	pf.StringVar(&flags.color, "color", colorAuto, "when to use colors: auto, always, or never")
+	pf.StringVarP(&flags.section, "section", "s", "", "only the section of the heading: a slug, a text, or a path like 'Install > macOS'")
+	pf.StringVarP(&flags.lines, "lines", "L", "", "only the lines of the source in the range, such as 10:20")
+
+	f := rootCmd.Flags()
+	f.BoolVarP(&flags.print, "print", "p", false, "print the page instead of opening the pager")
+	f.BoolVar(&flags.raw, "raw", false, "print the markdown, not the page")
+	f.BoolP("mouse", "m", true, "scroll with the mouse wheel")
+	f.String("links", string(folio.LinksInline), "where links go: inline, hyperlink, or hidden")
+	f.BoolVarP(&flags.lineNumbers, "line-numbers", "n", false, "number the lines of code blocks")
+	f.BoolVar(&flags.paper, "paper", false, "print the page on the paper color of the theme")
+
+	registerCompletions()
+	rootCmd.AddCommand(themesCmd())
+}
+
+// registerCompletions tells the shell what the values of the flags can be.
+func registerCompletions() {
+	fixed := func(values ...string) cobra.CompletionFunc {
+		return cobra.FixedCompletions(values, cobra.ShellCompDirectiveNoFileComp)
+	}
+	_ = rootCmd.RegisterFlagCompletionFunc("color", fixed(colorAuto, colorAlways, colorNever))
+	_ = rootCmd.RegisterFlagCompletionFunc("links", fixed(
+		string(folio.LinksInline), string(folio.LinksHyperlink), string(folio.LinksHidden)))
+	_ = rootCmd.RegisterFlagCompletionFunc("theme", completeThemes)
+	_ = rootCmd.RegisterFlagCompletionFunc("section",
+		func(cmd *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
+			var arg string
+			if len(args) > 0 {
+				arg = args[0]
+			}
+			src, err := sourceFromArg(cmd.Context(), arg)
+			if err != nil || arg == "" {
+				return nil, cobra.ShellCompDirectiveNoFileComp
+			}
+			var slugs []string
+			for _, h := range folio.Parse(src.content).Outline() {
+				slugs = append(slugs, h.Slug+"\t"+h.Text)
+			}
+			return slugs, cobra.ShellCompDirectiveNoFileComp
+		})
+}
+
+// completeThemes returns the names of the themes, for the shell.
+func completeThemes(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
+	addUserThemes()
+	themes := folio.Themes()
+	names := make([]string, 0, 3+len(themes))
+	names = append(names, themeAuto, themeDark, themeLight)
+	for _, info := range themes {
+		names = append(names, info.ID+"\t"+info.Name)
+	}
+	return names, cobra.ShellCompDirectiveDefault
 }
