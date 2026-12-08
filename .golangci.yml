@@ -25,11 +25,30 @@ linters:
     - unparam
     - whitespace
     - wrapcheck
+  settings:
+    errcheck:
+      # Writes to a bufio.Writer keep their first error until Flush,
+      # which is checked.
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+    goconst:
+      # The names of the palette and of JSON types are words, not magic
+      # values.
+      ignore-string-values:
+        - '^(paper|panel|highlight|text|strong|muted|faint|accent|link|red|orange|yellow|green|cyan|blue|purple|magenta)$'
+        - '^(string|boolean|number|object|array|integer)$'
+        - '^(source|name|author)$'
   exclusions:
     rules:
       - text: '(slog|log)\.\w+'
         linters:
           - noctx
+      # These files hold tables of themes and of syntax names.
+      - path: '^(compile|schema|theme|zed)\.go$'
+        linters:
+          - goconst
     generated: lax
     presets:
       - common-false-positives

@@ -22,7 +22,7 @@ small Go program, built on [Goldmark](https://github.com/yuin/goldmark),
 ## Installation
 
 ```sh
-go install github.com/ahm3tj4f/folio/cmd/folio@latest
+go install github.com/ahm3tj4f/folio@latest
 ```
 
 ## Usage
