@@ -2,7 +2,20 @@
 
 version: '3'
 
+vars:
+  ZED_EXTENSIONS: '{{.HOME}}/Library/Application Support/Zed/extensions/installed'
+
 tasks:
+  build:
+    desc: Build the folio binary
+    cmds:
+      - go build -o folio ./cmd/folio
+
+  install:
+    desc: Install folio to $GOBIN
+    cmds:
+      - go install ./cmd/folio
+
   lint:
     desc: Run base linters
     cmds:
@@ -12,6 +25,36 @@ tasks:
     desc: Run tests
     cmds:
       - go test ./... {{.CLI_ARGS}}
+
+  golden:
+    desc: Write the golden files of the renderer again
+    cmds:
+      - go test . -run TestRenderGolden -update
+
+  bench:
+    desc: Run the benchmarks
+    cmds:
+      - go test . -run '^$' -bench . -benchmem {{.CLI_ARGS}}
+
+  generate:
+    desc: Write the JSON schema of theme files
+    cmds:
+      - go generate ./...
+
+  themes:
+    desc: Make the built-in themes again from the Zed themes on this machine
+    summary: |
+      Make the built-in themes again from Zed themes.
+
+      The themes that Zed has built in are not files. Extract them from the
+      Zed binary to a directory first, and give it as ZED_BUILTIN.
+      The extension themes come from ZED_EXTENSIONS.
+    requires:
+      vars: [ZED_BUILTIN]
+    cmds:
+      - rm -f themes/*.json
+      - echo '[]' > themes/index.json
+      - go run ./internal/genthemes -out themes "{{.ZED_BUILTIN}}" "{{.ZED_EXTENSIONS}}"/*
 
   log:
     desc: Watch for folio logs
