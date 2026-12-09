@@ -1,0 +1,287 @@
+# Themes
+
+A theme tells how a page looks: its colors, and the marks that folio draws
+around the text, such as bullets and rules. This guide tells how to use
+the themes of folio, how to make a theme, and how to import a theme from
+the Zed editor.
+
+## Use a theme
+
+Run `folio themes` to list the themes. Each line shows the colors of the
+theme on its paper. The mark `›` shows the theme that folio uses now.
+
+```sh
+folio themes                  # all the themes
+folio themes --light          # the light themes only
+folio themes preview one-dark # a sample document in a theme
+```
+
+To read a document in a theme, give the name of the theme to `--theme`:
+
+```sh
+folio -t catppuccin-latte README.md
+```
+
+To keep a theme, set it in the config file or in the environment:
+
+```sh
+export FOLIO_THEME=gruvbox-dark
+```
+
+The theme `auto` is the default. It uses `dark_theme` when the system is
+dark, and `light_theme` when the system is light. In the pager, press `t`
+to switch between these two themes. Press `T` to choose a theme from the
+list. The page shows each theme while you move through the list.
+
+## The three layers of a theme
+
+A theme has three layers:
+
+1. **The palette** gives names to 17 colors, such as `paper`, `text`,
+   `accent`, and `red`.
+2. **The styles** tell how each part of a page looks: the headings, the
+   quotes, the tables, the code blocks, and the pager. A style usually
+   refers to a color of the palette by its name.
+3. **The syntax styles** tell how code looks in code blocks.
+
+Because the styles refer to the palette, a change to one color of the
+palette changes all the parts that use it. Thus, a new theme often needs
+only a new palette.
+
+### The palette
+
+| Name        | Use                                                            |
+| ----------- | -------------------------------------------------------------- |
+| `paper`     | The background of the page.                                    |
+| `panel`     | The background of code.                                        |
+| `highlight` | The background of search matches and of the selected item in a list. |
+| `text`      | Body text.                                                     |
+| `strong`    | Text that stands out: strong text, the title, and the top heading. |
+| `muted`     | Text that steps back: quotes, captions, and the status line.   |
+| `faint`     | The quietest text: rules, link addresses, and deleted text.    |
+| `accent`    | The main accent color: section headings and list markers.      |
+| `link`      | The text of links.                                             |
+| `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `magenta` | The hues of the theme. |
+
+A color of the palette can refer to another color of the palette. For
+example, `"link": "blue"` makes links blue.
+
+### Colors
+
+A color can be:
+
+- A name of the palette, such as `accent`.
+- A hex color, such as `#FF9E64`. A hex color with alpha, such as
+  `#FF9E6480`, is mixed with the paper.
+- An ANSI color number from `0` to `255`. The terminal sets the value of
+  the colors `0` to `15`, so these colors follow the theme of the terminal.
+- An empty string, for the default color of the terminal.
+
+Folio changes each color to the colors that the terminal can show. A
+terminal with 256 colors gets the nearest of the 256 colors.
+
+## Make a theme
+
+A theme file is a JSON file. It can have comments and a comma after the
+last item. Put theme files in `~/.config/folio/themes`. Folio finds the
+themes in this directory by the names in the files.
+
+To start a theme, run this command:
+
+```sh
+folio themes new "Night Shift" --from tokyo-night
+```
+
+The command writes `~/.config/folio/themes/night-shift.json`:
+
+```jsonc
+{
+  "$schema": "https://raw.githubusercontent.com/ahm3tj4f/folio/main/docs/schema/theme.schema.json",
+  "name": "Night Shift",
+  "appearance": "dark",
+  "extends": "tokyo-night",
+
+  // The palette gives names to the colors of the theme. Change a color
+  // here, and each part of the page that uses it follows.
+  "palette": {
+    "accent": "#7DCFFF"
+  }
+}
+```
+
+The key `$schema` lets an editor, such as Zed or VS Code, complete and
+check the keys of the file.
+
+### Extends
+
+The key `extends` names the theme that the file starts from. The file then
+sets only what is different. When the base theme changes, the theme
+follows it. A theme can extend a built-in theme, or another theme file.
+
+Without `extends`, a theme starts from the standard look of folio. The
+standard look has the layout of the Flexoki themes, and its styles refer
+to the palette only. Thus, a theme without `extends` must set the whole
+palette.
+
+### Merge rules
+
+Folio merges a theme file into its base theme one key at a time:
+
+- A key that the file does not have keeps the value of the base.
+- An object in the file changes only the keys that it has. Thus,
+  `"h2": {"color": "blue"}` changes the color of `h2` and keeps its rule.
+- `null` removes the value of the base. For example, `"code": null` removes
+  the style of inline code.
+- The key `heading` sets the keys of all the heading levels at one time.
+  The keys `h1` to `h6` then set what is different for one level.
+
+These are the rules of a JSON merge patch
+([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)).
+
+### Examples
+
+Show all headings in capital letters, with a rule below each one:
+
+```jsonc
+{
+  "name": "Caps",
+  "extends": "flexoki-light",
+  "heading": { "uppercase": true, "rule": "below" }
+}
+```
+
+Draw tables with rounded borders, and show line numbers in code blocks:
+
+```jsonc
+{
+  "name": "Boxes",
+  "extends": "one-dark",
+  "table": { "border": "rounded", "border_color": "faint" },
+  "code_block": { "line_numbers": true }
+}
+```
+
+Use the 16 colors of the terminal, so the page follows the theme of the
+terminal:
+
+```jsonc
+{
+  "name": "Terminal",
+  "extends": "flexoki-dark",
+  "palette": {
+    "paper": "", "panel": "0", "highlight": "8",
+    "text": "", "strong": "15", "muted": "7", "faint": "8",
+    "accent": "4", "link": "6",
+    "red": "1", "orange": "9", "yellow": "3", "green": "2",
+    "cyan": "6", "blue": "4", "purple": "5", "magenta": "13"
+  }
+}
+```
+
+Change the marks of lists and of breaks:
+
+```jsonc
+{
+  "name": "Marks",
+  "extends": "gruvbox-dark",
+  "list": { "bullets": ["–", "·"], "task_done": "☑", "task_todo": "☐" },
+  "rule": { "glyph": "─", "fill": true }
+}
+```
+
+To see all the keys of a theme with their values, run
+`folio themes show NAME`. To see the keys with their descriptions, read
+[theme-reference.md](theme-reference.md).
+
+### Change all themes
+
+The key `style` of the config file holds a part of a theme. Folio puts it
+on top of each theme that it uses. Use it to change one thing in all
+themes:
+
+```jsonc
+// ~/.config/folio/config.json
+{
+  "style": {
+    "table": { "border": "grid" }
+  }
+}
+```
+
+### Errors
+
+Folio checks a theme when it reads the file. An error gives the path of
+the key, and a hint if a key has a typing error:
+
+```text
+folio: /home/me/.config/folio/themes/night-shift.json: h2.colour: unknown key. Did you mean "color"?
+```
+
+If a file in the themes directory has an error, folio shows a warning and
+uses the other themes.
+
+## Import a theme from Zed
+
+Folio can change a theme of the Zed editor into a theme of folio. One Zed
+file can have more than one theme:
+
+```sh
+folio themes import ~/Downloads/my-theme.json
+```
+
+Folio writes one file for each theme to `~/.config/folio/themes`. The new
+files extend nothing, so you can change them as you like.
+
+Zed keeps the themes of its extensions in these directories:
+
+| System | Directory                                                |
+| ------ | -------------------------------------------------------- |
+| macOS  | `~/Library/Application Support/Zed/extensions/installed` |
+| Linux  | `~/.local/share/zed/extensions/installed`                |
+
+Each extension has its themes in its `themes` directory.
+
+Folio takes the colors of the editor, the terminal colors, and the syntax
+colors of the Zed theme. If the text of the Zed theme is hard to read on
+its background, folio makes it clearer. If the Zed theme does not have a
+color that folio needs, folio makes one from the other colors.
+
+## The built-in themes
+
+The built-in themes are the Flexoki themes and the themes that come from
+Zed. Each theme file names its author and its source. Run
+`folio themes --json` to get the list with these fields.
+
+| Family           | Themes                                                                 |
+| ---------------- | ---------------------------------------------------------------------- |
+| Flexoki          | `flexoki-dark`, `flexoki-light`                                        |
+| Ayu              | `ayu-dark`, `ayu-mirage`, `ayu-light`, and the Ayu Glass themes        |
+| Catppuccin       | `catppuccin-mocha`, `-macchiato`, `-frappe`, `-latte`, and more        |
+| Dracula          | `dracula`, `dracula-light-alucard`                                     |
+| GitHub           | `github-dark`, `github-light`, and the dimmed, high-contrast, colorblind, and tritanopia themes |
+| Gruvbox          | `gruvbox-dark`, `gruvbox-light`, each with a hard and a soft form      |
+| JetBrains        | `jetbrains-dark`, `jetbrains-islands-dark`, `jetbrains-light`          |
+| macOS Classic    | `macos-classic-dark`, `macos-classic-light`                            |
+| Nightfox         | `nightfox`, `dayfox`, `dawnfox`, `duskfox`, `nordfox`, `terafox`, `carbonfox` |
+| One              | `one-dark`, `one-light`, `one-dark-pro`                                |
+| Snazzy           | `snazzy-theme`                                                         |
+| The Dark Side    | `the-dark-side`                                                        |
+| Tokyo Night      | `tokyo-night`, `tokyo-night-storm`, `tokyo-night-moon`, `tokyo-night-light` |
+| VS Code          | `vscode-dark-modern`                                                   |
+| Zedokai          | `zedokai`, `zedokai-light`, and their filter forms                     |
+
+### Make the built-in themes again
+
+The program in `internal/genthemes` makes the built-in themes from Zed
+theme files. Some Zed themes have forms that differ only in how much of
+the desktop shows through the window, such as "Catppuccin Mocha (Blur)". A
+terminal page has no window of its own, so the program keeps only one form:
+
+- If two themes have the same name without marks such as "(Blur)", the
+  program keeps the theme with an opaque window.
+- If two themes look the same, the program keeps the theme with the
+  shorter name.
+
+```sh
+go run ./internal/genthemes -out themes DIR_OR_FILE...
+```

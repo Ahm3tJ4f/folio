@@ -1,0 +1,195 @@
+# The folio command
+
+This document lists the commands of folio, their flags, and the settings.
+Run `folio COMMAND --help` to see the same information in the terminal.
+
+## Read a document
+
+```sh
+folio [FILE|DIR|URL|-] [flags]
+```
+
+The argument tells folio where the document is:
+
+| Argument      | Document                                                   |
+| ------------- | ---------------------------------------------------------- |
+| `FILE`        | The markdown file.                                         |
+| `DIR`         | The README of the directory.                               |
+| `URL`         | The document at an `http://` or `https://` address.        |
+| `-`           | The markdown on stdin.                                     |
+| No argument   | Stdin, if markdown comes in on a pipe. Else, the README of the working directory. |
+
+Folio looks for a README with these names, in this order: `README.md`,
+`README`, `Readme.md`, `Readme`, `readme.md`, `readme`, `README.markdown`,
+and `index.md`.
+
+When the output is a terminal, folio opens the pager. When the output is a
+pipe or a file, folio prints the page.
+
+### Flags
+
+| Flag                   | Description                                                               |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `-p`, `--print`        | Print the page. Do not open the pager.                                    |
+| `--raw`                | Print the markdown as it is in the file, not the page.                    |
+| `-s`, `--section TEXT` | Show only one section. See [Sections](#sections).                         |
+| `-L`, `--lines RANGE`  | Show only the lines of the source in the range. See [Lines](#lines).      |
+| `-t`, `--theme NAME`   | The theme: a name, the path of a theme file, or `auto`, `dark`, `light`.  |
+| `-w`, `--width N`      | The widest that the text column gets, in cells. The least is 20.          |
+| `--color WHEN`         | When to use colors: `auto`, `always`, or `never`.                          |
+| `--links MODE`         | How to show links: `inline`, `hyperlink`, or `hidden`.                    |
+| `-n`, `--line-numbers` | Show the number of each line in code blocks.                              |
+| `--paper`              | Print the page on the background color of the theme.                      |
+| `-m`, `--mouse`        | Scroll with the mouse wheel in the pager. The default is `true`.          |
+
+The flags `--section`, `--lines`, `--theme`, `--width`, and `--color` work
+with the other commands too.
+
+With `--color auto`, folio uses colors only when the output is a terminal.
+Folio obeys the `NO_COLOR` and `CLICOLOR_FORCE` environment variables.
+
+The link modes have these results:
+
+| Mode        | Result                                                            |
+| ----------- | ----------------------------------------------------------------- |
+| `inline`    | Folio shows the address after the text of the link.               |
+| `hyperlink` | The text is a link that the terminal can open. Not all terminals can. |
+| `hidden`    | Folio shows only the text of the link.                            |
+
+### Sections
+
+The value of `--section` selects a heading. The section is the heading and
+all the text below it, up to the next heading of the same level or of a
+higher level. The value can be:
+
+- The slug of the heading, with or without `#`, such as `#getting-started`.
+- The text of the heading, such as `Getting started`. Case is not
+  important.
+- A path of headings, such as `Install > macOS`. Use a path when more than
+  one heading has the same text.
+- A part of the text of the heading, if only one heading has it.
+
+If no heading matches, or more than one heading matches, folio shows the
+headings that are near the query.
+
+### Lines
+
+The value of `--lines` is a range of the lines of the source, counted from
+1:
+
+| Range   | Lines                    |
+| ------- | ------------------------ |
+| `10`    | Line 10.                 |
+| `10:20` | Lines 10 to 20.          |
+| `10-20` | Lines 10 to 20.          |
+| `10:`   | Line 10 to the end.      |
+| `:20`   | The start to line 20.    |
+
+Folio shows the blocks that start in the range. With `--section`, folio
+uses only the part of the range that is in the section.
+
+## Describe a document
+
+These commands print information about a document. Each command takes the
+same argument as `folio`, and the flags `--section` and `--lines`. With
+`--json`, each command prints JSON. See [agents.md](agents.md) for the
+form of the JSON.
+
+| Command        | Output                                                                  |
+| -------------- | ----------------------------------------------------------------------- |
+| `folio outline` | The headings, with their line numbers. `-d N` shows levels 1 to N only. |
+| `folio info`   | The title, the size, and the number of headings, links, and code blocks. |
+| `folio links`  | The links and images, with their line numbers and addresses.            |
+| `folio code`   | The code blocks, with their numbers, lines, and languages.              |
+
+`folio code -i N` prints the code of the block with the number N, as it
+is in the source. `folio code -l LANG` shows only the blocks of the
+language.
+
+## Themes
+
+| Command                          | Result                                                         |
+| -------------------------------- | -------------------------------------------------------------- |
+| `folio themes`                   | List the themes. `--dark` and `--light` show one appearance.  |
+| `folio themes preview [NAME]...` | Show a sample document in each theme. `--all` shows all.      |
+| `folio themes show [NAME]`       | Print a theme as JSON. `--short` prints only the changes.     |
+| `folio themes new NAME`          | Write a new theme file. `--from NAME` sets the base theme.     |
+| `folio themes import FILE...`    | Change Zed theme files into folio theme files.                 |
+| `folio themes schema`            | Print the JSON schema of theme files.                          |
+
+Without a name, `show` and `preview` use the theme that folio uses now.
+`new` and `import` write to the themes directory of the user. Use `-o DIR`
+to write the imported themes to a different directory. See
+[themes.md](themes.md).
+
+## Other commands
+
+| Command             | Result                                                     |
+| ------------------- | ---------------------------------------------------------- |
+| `folio config`      | Show the settings, the config file, and the themes directory. |
+| `folio config init` | Write a config file with the default settings.             |
+| `folio agents`      | Print the guide for coding agents.                         |
+| `folio completion SHELL` | Print the completion script for `bash`, `zsh`, `fish`, or `powershell`. |
+
+The completion script completes the names of themes and the slugs of
+sections too.
+
+## Settings
+
+A setting can come from four places. A later place wins over an earlier
+place:
+
+1. The default value.
+2. The config file.
+3. An environment variable.
+4. A flag.
+
+| Config key    | Environment variable | Flag            | Default         |
+| ------------- | -------------------- | --------------- | --------------- |
+| `theme`       | `FOLIO_THEME`        | `-t`, `--theme` | `auto`          |
+| `dark_theme`  | `FOLIO_DARK_THEME`   |                 | `flexoki-dark`  |
+| `light_theme` | `FOLIO_LIGHT_THEME`  |                 | `flexoki-light` |
+| `width`       | `FOLIO_WIDTH`        | `-w`, `--width` | `78`            |
+| `mouse`       | `FOLIO_ENABLE_MOUSE` | `-m`, `--mouse` | `true`          |
+| `links`       | `FOLIO_LINKS`        | `--links`       | `inline`        |
+| `style`       |                      |                 |                 |
+
+The themes `auto`, `dark`, and `light` refer to `dark_theme` and
+`light_theme`. On macOS, `auto` follows the appearance of the system. On
+other systems, `auto` follows the background color of the terminal.
+
+The key `style` holds a part of a theme. Folio puts it on top of each
+theme. This config file shows line numbers in code blocks for all themes:
+
+```jsonc
+{
+  "theme": "auto",
+  "style": {
+    "code_block": { "line_numbers": true }
+  }
+}
+```
+
+### Files
+
+| File                          | Contents                            |
+| ----------------------------- | ----------------------------------- |
+| `~/.config/folio/config.json` | The config file. It can have comments. |
+| `~/.config/folio/themes/`     | The theme files of the user.        |
+
+If `$FOLIO_CONFIG_DIR` is set, folio uses that directory. Else, if
+`$XDG_CONFIG_HOME` is set, folio uses its `folio` directory.
+
+Folio writes a log to `folio.log` in the cache directory of the user. On
+macOS, this is `~/Library/Caches/folio`.
+
+## Exit codes
+
+| Code | Meaning                                       |
+| ---- | --------------------------------------------- |
+| `0`  | Folio did the work.                           |
+| `1`  | An error occurred.                            |
+| `3`  | The section or the theme was not found.       |
+
+Errors go to stderr. A script can use the code `3` to try a different
+query.
