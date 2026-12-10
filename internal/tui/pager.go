@@ -99,8 +99,9 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 
 	case "c":
+		// Copy what the page shows, which can be a part of the file.
 		cmd = tea.Batch(
-			tea.SetClipboard(string(m.content)),
+			tea.SetClipboard(string(m.doc.Source())),
 			m.showStatusMessage(statusMessage{"copied markdown", false}),
 		)
 
@@ -294,6 +295,10 @@ func (m *model) renderPage() tea.Cmd {
 	if m.gotoLine > 0 && m.width > 0 {
 		line, offset, m.gotoLine = m.gotoLine, 0, 0
 	}
+	// A search or a list goes back to where it started when it is given
+	// up. Keep that place on the new page too.
+	originLine := m.page.SourceLine(m.origin)
+	originOffset := m.origin - m.page.LineOf(originLine)
 
 	page := &folio.Page{Width: m.measure()}
 	renderer, err := m.renderer.With(folio.WithWidth(m.measure()))
@@ -307,6 +312,7 @@ func (m *model) renderPage() tea.Cmd {
 	m.page = page
 	m.viewport.SetContentLines(page.Lines)
 	m.viewport.SetYOffset(page.LineOf(line) + offset)
+	m.origin = page.LineOf(originLine) + originOffset
 
 	// New content clears the highlights, so find the matches again.
 	top = m.viewport.YOffset()

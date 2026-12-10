@@ -97,12 +97,12 @@ func (p *picker) view(width int, item, selected, detail func(string) string) []s
 		}
 		it := p.items[p.shown[i]]
 
-		right := it.detail
+		right := printable(it.detail)
 		room := width - 2 - ansi.StringWidth(right)
 		if right != "" {
 			room -= 2
 		}
-		label := ansi.Truncate(strings.Repeat(" ", it.indent)+it.label, max(room, 1), "…")
+		label := ansi.Truncate(strings.Repeat(" ", it.indent)+printable(it.label), max(room, 1), "…")
 		gap := strings.Repeat(" ", max(1, width-1-ansi.StringWidth(label)-ansi.StringWidth(right)-1))
 		if i == p.cursor {
 			lines[row] = selected(" " + label + gap + right + " ")
@@ -117,4 +117,15 @@ func (p *picker) view(width int, item, selected, detail func(string) string) []s
 // height.
 func pickerRows(height int) int {
 	return min(max(height/3, minPickerRows), maxPickerRows)
+}
+
+// printable returns the text without control characters, which could
+// change the state of the terminal.
+func printable(text string) string {
+	return strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7F || (r >= 0x80 && r <= 0x9F) {
+			return -1
+		}
+		return r
+	}, text)
 }
