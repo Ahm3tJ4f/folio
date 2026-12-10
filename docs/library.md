@@ -150,8 +150,11 @@ its own. Render a part with `RenderDocument`:
 
 ```go
 install, err := doc.Section("Install > macOS")
-if errors.Is(err, folio.ErrSectionNotFound) {
-	// The error lists the headings that are near the query.
+switch {
+case errors.Is(err, folio.ErrSectionNotFound):
+	// No heading matches. The error names the nearest heading.
+case errors.Is(err, folio.ErrAmbiguousSection):
+	// More than one heading matches. The error lists them.
 }
 page, err := r.RenderDocument(install)
 ```

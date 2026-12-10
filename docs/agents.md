@@ -61,8 +61,8 @@ The query of `--section` (`-s`) can be:
 - A path of headings: `"Install > macOS"`.
 - A part of the text of one heading only: `getting`.
 
-If no heading matches, folio prints the nearest heading, and it exits with
-the code 3:
+If no heading matches, folio names the nearest heading, if one is near.
+It exits with the code 3:
 
 ```text
 $ folio -s instl README.md
@@ -128,4 +128,4 @@ The `kind` is `link`, `image`, or `autolink`. A link can have a `title`.
 | ---- | ---------------------------------------- |
 | `0`  | Folio did the work.                      |
 | `1`  | An error occurred. Stderr tells why.     |
-| `3`  | The section or the theme was not found.  |
+| `3`  | The section or the theme was not found, or more than one section matches. |

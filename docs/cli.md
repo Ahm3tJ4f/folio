@@ -69,8 +69,9 @@ higher level. The value can be:
   one heading has the same text.
 - A part of the text of the heading, if only one heading has it.
 
-If no heading matches, or more than one heading matches, folio shows the
-headings that are near the query.
+If no heading matches, folio names the nearest heading, if one is near.
+If more than one heading matches, folio lists them with their paths. In
+both cases, the exit code is 3.
 
 ### Lines
 
@@ -86,7 +87,8 @@ The value of `--lines` is a range of the lines of the source, counted from
 | `:20`   | The start to line 20.    |
 
 Folio shows the blocks that start in the range. With `--section`, folio
-uses only the part of the range that is in the section.
+uses only the part of the range that is in the section. If no line of the
+range is in the section, folio shows an error.
 
 ## Describe a document
 
@@ -189,7 +191,7 @@ macOS, this is `~/Library/Caches/folio`.
 | ---- | --------------------------------------------- |
 | `0`  | Folio did the work.                           |
 | `1`  | An error occurred.                            |
-| `3`  | The section or the theme was not found.       |
+| `3`  | The section or the theme was not found, or more than one section matches. |
 
 Errors go to stderr. A script can use the code `3` to try a different
 query.
