@@ -38,12 +38,12 @@ themes directory of the user.
 
 To use a theme, give its name to --theme, set FOLIO_THEME, or set "theme"
 in the config file. In the pager, press T to choose a theme.`,
-		Example: `  folio themes                         list the themes
-  folio themes --dark --json           list the dark themes as JSON
-  folio themes preview tokyo-night     look at a theme
-  folio themes show gruvbox-dark       print a theme as JSON
-  folio themes new mine --from dracula start a theme of your own
-  folio themes import ~/zed/my.json    turn a Zed theme into a folio theme`,
+		Example: `  folio themes                           list the themes
+  folio themes --dark --json             list the dark themes as JSON
+  folio themes preview tokyo-night       look at a theme
+  folio themes show gruvbox-dark         print a theme as JSON
+  folio themes new mine --from dracula   start a theme of your own
+  folio themes import ~/zed/my.json      turn a Zed theme into a folio theme`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			return listThemes(dark, light)

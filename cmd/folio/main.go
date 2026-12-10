@@ -53,16 +53,17 @@ var (
 Folio shows a document in a pager when it writes to a terminal, and prints
 it as plain text when it writes to a pipe or a file. With no argument, it
 reads the README of the working directory, or stdin if markdown is piped in.`,
-		Example: `  folio README.md                  read a file in the pager
-  folio docs                       read the README of a directory
-  cat notes.md | folio             read from stdin
-  folio -p README.md               print the page
-  folio -t tokyo-night README.md   use a theme
-  folio -s install README.md       show one section
-  folio -s install --raw README.md print the markdown of one section
-  folio outline README.md          list the headings
-  folio info --json README.md      describe the document as JSON
-  folio themes                     list the themes`,
+		Example: `  folio README.md                    read a file in the pager
+  folio docs                         read the README of a directory
+  cat notes.md | folio               read from stdin
+  folio -p README.md                 print the page
+  folio -t tokyo-night README.md     use a theme
+  folio -s install README.md         show one section
+  folio -s install --raw README.md   print the markdown of one section
+  folio outline README.md            list the headings
+  folio info --json README.md        describe the document as JSON
+  folio themes                       list the themes
+  folio agents                       print the guide for coding agents`,
 		SilenceErrors:    true,
 		SilenceUsage:     true,
 		TraverseChildren: true,
