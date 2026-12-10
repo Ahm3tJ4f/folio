@@ -222,6 +222,10 @@ func TestThemeDir(t *testing.T) {
 		if info.ID == "paper-white" {
 			found = info.Path == filepath.Join(dir, "paper-white.json")
 		}
+		// Paper Blue gives no appearance: it has the one of its base.
+		if info.ID == "paper-blue" && info.Appearance != Light {
+			t.Errorf("expected paper-blue to be light, as the theme that it extends, got %s", info.Appearance)
+		}
 	}
 	if !found {
 		t.Error("expected paper-white in the list, with its path")

@@ -52,8 +52,9 @@ type ThemeInfo struct {
 // A themeEntry is a theme in the registry. The theme is read when it is
 // first asked for.
 type themeEntry struct {
-	info ThemeInfo
-	data func() ([]byte, error) // reads the theme file, if the theme has one
+	info    ThemeInfo
+	data    func() ([]byte, error) // reads the theme file, if the theme has one
+	extends string                 // the theme that the file extends, if any
 
 	// shadowed is the theme with the same name that this one took the
 	// place of. A theme file can extend it: a file named tokyo-night can
@@ -197,10 +198,37 @@ func Themes() []ThemeInfo {
 
 	infos := make([]ThemeInfo, 0, len(registry.entries))
 	for _, entry := range registry.entries {
-		infos = append(infos, entry.info)
+		info := entry.info
+		if info.Appearance == "" {
+			info.Appearance = appearanceOf(entry)
+		}
+		infos = append(infos, info)
 	}
 	sort.Slice(infos, func(i, j int) bool { return infos[i].ID < infos[j].ID })
 	return infos
+}
+
+// appearanceOf returns the appearance of a theme file that does not give
+// one: the appearance of the theme that it extends. The caller holds the
+// lock of the registry.
+func appearanceOf(entry *themeEntry) string {
+	for range 16 { // a longer chain is a loop, which lookupTheme reports
+		if entry.info.Appearance != "" {
+			return entry.info.Appearance
+		}
+		base := registry.entries[ThemeID(entry.extends)]
+		if entry.extends == "" || base == nil {
+			break
+		}
+		if base == entry {
+			base = entry.shadowed
+		}
+		if base == nil {
+			break
+		}
+		entry = base
+	}
+	return Dark
 }
 
 // LookupTheme returns a copy of the theme with the name. The name is not
@@ -219,10 +247,12 @@ func lookupTheme(name string, seen []*themeEntry) (*Theme, error) {
 
 	registry.RLock()
 	entry, ok := registry.entries[id]
-	ids := sortedKeys(registry.entries)
 	registry.RUnlock()
 
 	if !ok {
+		registry.RLock()
+		ids := sortedKeys(registry.entries)
+		registry.RUnlock()
 		if best := suggest.Closest(id, ids); best != "" {
 			return nil, fmt.Errorf("%w: %q. Did you mean %q?", ErrThemeNotFound, name, best)
 		}
@@ -281,6 +311,7 @@ func AddThemeDir(dir string) error {
 			Appearance string `json:"appearance"`
 			Author     string `json:"author"`
 			Source     string `json:"source"`
+			Extends    string `json:"extends"`
 		}
 		if err := jsonc.Unmarshal(data, &head); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", path, err))
@@ -289,7 +320,7 @@ func AddThemeDir(dir string) error {
 		if head.Name == "" {
 			head.Name = strings.TrimSuffix(filepath.Base(path), ".json")
 		}
-		if head.Appearance == "" {
+		if head.Appearance == "" && head.Extends == "" {
 			head.Appearance = Dark
 		}
 
@@ -305,6 +336,7 @@ func AddThemeDir(dir string) error {
 		registry.entries[info.ID] = &themeEntry{
 			info:     info,
 			data:     func() ([]byte, error) { return data, nil },
+			extends:  head.Extends,
 			shadowed: registry.entries[info.ID],
 		}
 		registry.Unlock()
