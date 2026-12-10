@@ -10,10 +10,11 @@ import (
 
 // An htmlToken is a piece of HTML: text, or a tag.
 type htmlToken struct {
-	text  string // the text, if the token is not a tag
-	name  string // the name of the tag, in small letters
-	attrs string // the attributes of the tag, as they are written
-	close bool   // true for a closing tag, such as </b>
+	text   string // the text, if the token is not a tag
+	name   string // the name of the tag, in small letters
+	attrs  string // the attributes of the tag, as they are written
+	close  bool   // true for a closing tag, such as </b>
+	closed bool   // true for a tag that closes itself, such as <svg/>
 }
 
 // htmlAttr matches one attribute of a tag, with its value.
@@ -65,7 +66,7 @@ func tokenizeHTML(s string) []htmlToken {
 				return tokens
 			}
 			inner := s[1:end]
-			token := htmlToken{close: strings.HasPrefix(inner, "/")}
+			token := htmlToken{close: strings.HasPrefix(inner, "/"), closed: strings.HasSuffix(inner, "/")}
 			inner = strings.TrimSuffix(strings.TrimPrefix(inner, "/"), "/")
 			name, attrs, _ := strings.Cut(strings.NewReplacer("\n", " ", "\t", " ", "\r", " ").Replace(inner), " ")
 			token.name, token.attrs = strings.ToLower(name), attrs
@@ -331,7 +332,7 @@ func (h *htmlLayout) token(token htmlToken) {
 
 	switch token.name {
 	case "script", "style", "head", "template", "svg":
-		if !token.close {
+		if !token.close && !token.closed {
 			h.skip = token.name
 		}
 

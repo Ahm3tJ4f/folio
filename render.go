@@ -2,6 +2,8 @@ package folio
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -50,6 +52,7 @@ func newRenderer(cfg *config) (*Renderer, error) {
 	cfg.width = max(cfg.width, 1)
 	cfg.tabWidth = max(cfg.tabWidth, 1)
 	cfg.margin = max(cfg.margin, 0)
+	cfg.markdown()
 
 	r := &Renderer{cfg: cfg, theme: theme, c: c}
 	if cfg.paper {
@@ -65,6 +68,12 @@ func (r *Renderer) With(opts ...Option) (*Renderer, error) {
 	cfg.theme = r.theme
 	cfg.themeName = ""
 	cfg.md = nil
+	// The options must not change the maps and the list of r, which
+	// other goroutines can read.
+	cfg.extensions = slices.Clip(cfg.extensions)
+	cfg.blocks = maps.Clone(cfg.blocks)
+	cfg.inlines = maps.Clone(cfg.inlines)
+	cfg.code = maps.Clone(cfg.code)
 	for _, opt := range opts {
 		opt(&cfg)
 	}
@@ -135,6 +144,11 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 		sources: make([]int, 0, len(lines)+2*margin),
 	}
 	add := func(text string, width, src int) {
+		if width > r.cfg.width {
+			// Only a column that is narrower than a list marker or a
+			// wide letter gets here. No line is wider than the page.
+			text, width = ansi.Truncate(text, r.cfg.width, ""), r.cfg.width
+		}
 		if r.paper != "" {
 			text = paint(text, width, r.cfg.width, r.paper)
 		}
@@ -144,8 +158,13 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 	for range margin {
 		add("", 0, first)
 	}
+	// A page shows the lines of the source in order, so that LineOf can
+	// find them. Some blocks come from earlier in the source, such as the
+	// footnotes at the end: they belong to the line before them.
+	src := first
 	for _, ln := range lines {
-		add(ln.text, ln.width, ln.src)
+		src = max(src, ln.src)
+		add(ln.text, ln.width, src)
 	}
 	for range margin {
 		add("", 0, last)
@@ -624,14 +643,16 @@ func (l *layout) hang(lines []line, marker string, markerWidth, indent int) []li
 		case i == 0 && indent >= markerWidth:
 			lines[i].text = marker + strings.Repeat(" ", indent-markerWidth) + lines[i].text
 			lines[i].width += indent
-		case i == 0:
-			// No room to hang the text: the marker pushes it.
-			lines[i].text = marker + lines[i].text
-			lines[i].width += markerWidth
 		case lines[i].width > 0:
 			lines[i].text = pad + lines[i].text
 			lines[i].width += indent
 		}
+	}
+	if indent < markerWidth && len(lines) > 0 {
+		// No room to hang the text in a narrow column: the marker goes
+		// on a line of its own.
+		width := ansi.StringWidth(strings.TrimRight(ansi.Strip(marker), " "))
+		lines = append([]line{{text: ansi.Truncate(marker, width, ""), width: width, src: lines[0].src}}, lines...)
 	}
 	return lines
 }

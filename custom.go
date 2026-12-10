@@ -67,7 +67,7 @@ func (c *Context) Width() int {
 
 // Theme returns the theme of the page. Do not change it.
 func (c *Context) Theme() *Theme {
-	return c.l.theme
+	return c.l.theme.Clone()
 }
 
 // ColorProfile returns the color profile of the page.

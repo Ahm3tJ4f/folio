@@ -93,14 +93,13 @@ func TestRenderGolden(t *testing.T) {
 func TestRenderWidths(t *testing.T) {
 	for _, doc := range []string{"sample", "elements", "kitchen"} {
 		source := readTestdata(t, doc+".md")
-		for width := 1; width <= 120; width += 7 {
+		for width := 1; width <= 120; width++ {
+			if width > 30 && width%7 != 0 {
+				continue
+			}
 			page, err := Render(source, WithWidth(width), WithColorProfile(TrueColor), WithPaper(true))
 			if err != nil {
 				t.Fatalf("%s at width %d: %v", doc, width, err)
-			}
-			// A column that is narrower than a wide letter cannot hold it.
-			if width < MinMeasure {
-				continue
 			}
 			for i, line := range page.Lines {
 				if w := ansi.StringWidth(line); w > width {
@@ -155,6 +154,8 @@ func TestRenderElements(t *testing.T) {
 		{name: "wide letters", markdown: "日本語のテキスト", opts: []Option{WithWidth(8)}, want: "日本語の\nテキスト\n"},
 		{name: "long word", markdown: "abcdefghijklmnop", opts: []Option{WithWidth(6)}, want: "abcdef\nghijkl\nmnop\n"},
 		{name: "empty", markdown: "", want: ""},
+		{name: "html that closes itself", markdown: "<p>one <svg/> two</p>\n\nthree", want: "one two\n\nthree\n"},
+		{name: "narrow list", markdown: "- some long text", opts: []Option{WithWidth(4)}, want: "•\nsome\nlong\ntext\n"},
 	}
 	for _, v := range tt {
 		t.Run(v.name, func(t *testing.T) {
@@ -253,7 +254,7 @@ func TestCustomRenderers(t *testing.T) {
 		WithInline(ast.KindEmphasis, func(ctx *Context, n ast.Node) []Span {
 			return []Span{{Text: "_" + ctx.Text(n) + "_"}}
 		}),
-		WithCodeBlock("mermaid", func(_ *Context, block CodeBlock) ([]string, bool) {
+		WithCodeBlock("Mermaid", func(_ *Context, block CodeBlock) ([]string, bool) {
 			return []string{"[diagram: " + strings.TrimSpace(block.Code) + "]"}, true
 		}),
 	)
@@ -360,4 +361,113 @@ func ExampleRenderString() {
 	// # Hello
 	//
 	// Some markdown with `code`.
+}
+
+// TestRendererConcurrent checks that goroutines can render with one
+// renderer, and make renderers from it, at the same time. Run it with
+// -race.
+func TestRendererConcurrent(t *testing.T) {
+	source := readTestdata(t, "kitchen.md")
+	r, err := New(WithColorProfile(TrueColor), WithCodeBlock("go", func(*Context, CodeBlock) ([]string, bool) {
+		return nil, false
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := r.Render(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan string)
+	for i := range 8 {
+		go func() {
+			if i%2 == 0 {
+				other, err := r.With(WithBlock(ast.KindHeading, func(*Context, ast.Node) ([]string, bool) {
+					return []string{"heading"}, true
+				}), WithExtensions())
+				if err != nil {
+					done <- err.Error()
+					return
+				}
+				_, _ = other.Render(source)
+			}
+			page, err := r.Render(source)
+			if err != nil {
+				done <- err.Error()
+				return
+			}
+			done <- page.String()
+		}()
+	}
+	for range 8 {
+		if got := <-done; got != want.String() {
+			t.Error("expected each goroutine to get the same page")
+		}
+	}
+}
+
+// TestNoControlCharacters checks that a document cannot send escape
+// sequences of its own to the terminal: not in text, not in the address
+// of a hyperlink, and not in its outline.
+func TestNoControlCharacters(t *testing.T) {
+	source := "# a\x1b]0;title\x07b\n\n[x](<http://a\x1b]0;t\x07b>) <a href=\"y&#7;&#27;]0;t&#7;\">z</a>\n"
+	for _, h := range Parse([]byte(source)).Outline() {
+		if strings.ContainsAny(h.Text, "\x1b\x07") {
+			t.Errorf("expected no control characters in the outline, got %q", h.Text)
+		}
+	}
+
+	plain, err := RenderString(source, WithColorProfile(NoTTY))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsAny(plain, "\x1b\x07") {
+		t.Errorf("expected no control characters in plain text, got %q", plain)
+	}
+
+	out, err := RenderString(source, WithColorProfile(TrueColor), WithLinks(LinksHyperlink))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Each hyperlink is an OSC 8 sequence that ends with BEL. The address
+	// in it must have no BEL or ESC of its own.
+	for _, seq := range strings.Split(out, "\x1b]8;;")[1:] {
+		uri, _, ok := strings.Cut(seq, "\x07")
+		if !ok || strings.ContainsRune(uri, '\x1b') {
+			t.Errorf("expected a clean hyperlink, got %q", seq)
+		}
+	}
+	if strings.Contains(out, "\x1b]0;") {
+		t.Errorf("expected no sequence that sets the title, got %q", out)
+	}
+}
+
+// TestFootnoteSourceLines checks that the lines of a page stay in the
+// order of the source when a footnote is defined in the middle of the
+// document, so that LineOf finds the headings after it.
+func TestFootnoteSourceLines(t *testing.T) {
+	source := "# One\n\nText[^1].\n\n[^1]: The note.\n\n## Two\n\nMore.\n\n## Three\n\nEnd.\n"
+	page, err := Render([]byte(source), WithColorProfile(NoTTY))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 1; i < len(page.Lines); i++ {
+		if page.SourceLine(i) < page.SourceLine(i-1) {
+			t.Fatalf("line %d of the page shows line %d of the source, after line %d", i, page.SourceLine(i), page.SourceLine(i-1))
+		}
+	}
+	for _, v := range []struct {
+		text string
+		line int
+	}{{"Two", 7}, {"Three", 11}} {
+		// The blank lines above a heading belong to the heading.
+		i := page.LineOf(v.line)
+		for i < len(page.Lines)-1 && strings.TrimSpace(page.Lines[i]) == "" {
+			i++
+		}
+		if !strings.Contains(page.Lines[i], v.text) {
+			t.Errorf("expected LineOf(%d) to show %q, got %q", v.line, v.text, page.Lines[i])
+		}
+	}
 }

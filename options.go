@@ -1,6 +1,8 @@
 package folio
 
 import (
+	"strings"
+
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 )
@@ -44,7 +46,7 @@ type config struct {
 	inlines    map[ast.NodeKind]InlineFunc
 	code       map[string]CodeFunc
 
-	md goldmark.Markdown // the parser, made when it is first needed
+	md goldmark.Markdown // the parser
 }
 
 // newConfig returns the default configuration with the options applied.
@@ -62,7 +64,8 @@ func newConfig(opts []Option) *config {
 	return cfg
 }
 
-// markdown returns the parser of the configuration.
+// markdown returns the parser of the configuration. A renderer makes it
+// before it is shared, so that goroutines only read it.
 func (c *config) markdown() goldmark.Markdown {
 	if c.md == nil {
 		if len(c.extensions) == 0 && c.emoji {
@@ -176,6 +179,6 @@ func WithCodeBlock(language string, fn CodeFunc) Option {
 		if c.code == nil {
 			c.code = map[string]CodeFunc{}
 		}
-		c.code[language] = fn
+		c.code[strings.ToLower(language)] = fn
 	}
 }

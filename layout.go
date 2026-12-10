@@ -107,7 +107,7 @@ func (l *layout) emit(atoms []atom) string {
 
 		seq := l.open(style)
 		if hyperlinks && link != "" {
-			b.WriteString(ansi.SetHyperlink(link))
+			b.WriteString(ansi.SetHyperlink(clean(link)))
 		}
 		b.WriteString(seq)
 		for _, a := range atoms[i:end] {
@@ -394,5 +394,5 @@ func plainText(n ast.Node, source []byte) string {
 		}
 	}
 	walk(n)
-	return strings.Join(strings.Fields(b.String()), " ")
+	return strings.Join(strings.Fields(clean(b.String())), " ")
 }
