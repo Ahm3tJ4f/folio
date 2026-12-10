@@ -75,7 +75,7 @@ func listThemes(dark, light bool) error {
 	profile := colorProfile()
 	if profile <= folio.ASCII {
 		for _, info := range themes {
-			fmt.Fprintf(out, "%s\t%s\t%s\t%s\n", info.ID, info.Appearance, info.Name, info.Source)
+			fmt.Fprintf(out, "%s\t%s\t%s\t%s\n", info.ID, info.Appearance, printable(info.Name), printable(info.Source))
 		}
 		return nil
 	}
@@ -105,7 +105,7 @@ func listThemes(dark, light bool) error {
 		for _, c := range swatch {
 			colors += r.Styled("● ", folio.Style{Color: c, Background: "paper"})
 		}
-		fmt.Fprintf(out, "%s%-*s  %s  %-5s  %s\n", mark, idWidth, info.ID, colors, info.Appearance, info.Name)
+		fmt.Fprintf(out, "%s%-*s  %s  %-5s  %s\n", mark, idWidth, info.ID, colors, info.Appearance, printable(info.Name))
 	}
 	return nil
 }

@@ -92,7 +92,11 @@ func fetch(ctx context.Context, address string) (*source, error) {
 	if err != nil {
 		return nil, fmt.Errorf("unable to read %s: %w", address, err)
 	}
-	return &source{content: b, name: path.Base(resp.Request.URL.Path)}, nil
+	name := path.Base(resp.Request.URL.Path)
+	if name == "/" || name == "." {
+		name = resp.Request.URL.Host
+	}
+	return &source{content: b, name: name}, nil
 }
 
 // findReadme returns the path of the README in the directory.

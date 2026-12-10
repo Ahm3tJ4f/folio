@@ -108,6 +108,8 @@ func TestErrors(t *testing.T) {
 		{[]string{"-L", "9:2"}, 1, "after the last"},
 		{[]string{"--links", "sideways"}, 1, "links must be"},
 		{[]string{"code", "-i", "9"}, 1, "no code block 9"},
+		{[]string{"-s", "s"}, 3, `"s" matches 2 headings`},
+		{[]string{"-s", "install", "-L", "11:"}, 1, "not in the section, which has lines 5 to 10"},
 	} {
 		r := run(t, doc, v.args...)
 		if r.code != v.code || !strings.Contains(r.stderr, v.want) {
@@ -133,6 +135,11 @@ func TestInspect(t *testing.T) {
 	r = run(t, doc, "info", "--json")
 	if err := json.Unmarshal([]byte(r.stdout), &info); err != nil || info.Title != "Guide" || len(info.CodeBlocks) != 1 || len(info.Links) != 1 {
 		t.Errorf("expected the info as JSON, got %v: %s", err, r.stdout)
+	}
+
+	r = run(t, "Just text.\n", "info", "--json")
+	if !strings.Contains(r.stdout, `"links": []`) || !strings.Contains(r.stdout, `"outline": []`) {
+		t.Errorf("expected empty lists in the JSON, got %s", r.stdout)
 	}
 
 	r = run(t, doc, "code", "-i", "1")
@@ -186,6 +193,25 @@ func TestThemeCommands(t *testing.T) {
 	}
 	if _, err := folio.LoadTheme(filepath.Join(dir, "test-dark.json")); err != nil {
 		t.Error(err)
+	}
+}
+
+// TestConfigInit checks that a config file with an error does not stop
+// the command that writes a new one.
+func TestConfigInit(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(file, []byte(`{"width": "wide"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "config", "init", "--force") //nolint:gosec
+	cmd.Env = append(os.Environ(), "FOLIO_TEST_MAIN=1", "FOLIO_CONFIG_DIR="+dir, "XDG_CACHE_HOME="+t.TempDir())
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("expected config init to work, got %v: %s", err, out)
+	}
+	s := defaultSettings()
+	if err := s.readFile(file); err != nil {
+		t.Errorf("expected a good config file, got %v", err)
 	}
 }
 

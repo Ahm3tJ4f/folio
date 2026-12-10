@@ -73,7 +73,13 @@ reads the README of the working directory, or stdin if markdown is piped in.`,
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
 			var err error
 			if cfg, err = loadSettings(cmd.Flags()); err != nil {
-				return err
+				// "folio config init --force" writes a new config file,
+				// so a config file with an error must not stop it.
+				if cmd.Name() != "init" || cmd.Parent() == nil || cmd.Parent().Name() != "config" {
+					return err
+				}
+				warn(err)
+				cfg = defaultSettings()
 			}
 			switch flags.color {
 			case colorAuto, colorAlways, colorNever:
@@ -133,16 +139,30 @@ func selectPart(doc *folio.Document) (*folio.Document, error) {
 		}
 	}
 	if flags.lines != "" {
-		from, to, err := parseLines(flags.lines)
-		if err != nil {
-			return nil, err
-		}
-		if to == 0 {
-			to = doc.LastLine()
-		}
-		doc = doc.Lines(max(from, doc.FirstLine()), min(to, doc.LastLine()))
+		return selectLines(doc)
 	}
 	return doc, nil
+}
+
+// selectLines returns the part of the document in the range of lines of
+// the --lines flag. A range that is not in the document is an error.
+func selectLines(doc *folio.Document) (*folio.Document, error) {
+	from, to, err := parseLines(flags.lines)
+	if err != nil {
+		return nil, err
+	}
+	if to == 0 {
+		to = doc.LastLine()
+	}
+	if from > doc.LastLine() || to < doc.FirstLine() {
+		part := "document"
+		if flags.section != "" {
+			part = "section"
+		}
+		return nil, fmt.Errorf("lines %s are not in the %s, which has lines %d to %d",
+			flags.lines, part, doc.FirstLine(), doc.LastLine())
+	}
+	return doc.Lines(max(from, doc.FirstLine()), min(to, doc.LastLine())), nil
 }
 
 // parseLines reads a range of lines, such as "10:20", "10:", ":20", or
@@ -361,7 +381,7 @@ func report(err error) int {
 	// An error that names what is close needs no more help.
 	hinted := strings.ContainsAny(err.Error(), "?\n")
 	switch {
-	case errors.Is(err, folio.ErrSectionNotFound):
+	case errors.Is(err, folio.ErrSectionNotFound), errors.Is(err, folio.ErrAmbiguousSection):
 		if !hinted {
 			fmt.Fprintln(os.Stderr, `Run "folio outline" on the document to list its headings.`)
 		}
@@ -376,8 +396,9 @@ func report(err error) int {
 	}
 }
 
-// exitNotFound is the exit status when a section or a theme is not found.
-// A script can tell it from other errors.
+// exitNotFound is the exit status when a section or a theme is not found,
+// or when more than one section matches. A script can tell it from other
+// errors.
 const exitNotFound = 3
 
 func init() {

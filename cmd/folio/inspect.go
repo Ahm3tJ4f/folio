@@ -35,9 +35,26 @@ func newPrinter() (*printer, error) {
 	return &printer{Writer: bufio.NewWriter(os.Stdout), r: r}, nil
 }
 
-// styled returns the text in the style.
+// styled returns the text in the style. Control characters are taken out
+// of the text: a document must not be able to change the state of the
+// terminal.
 func (p *printer) styled(text string, style folio.Style) string {
-	return p.r.Styled(text, style)
+	return p.r.Styled(printable(text), style)
+}
+
+// printable returns the text without control characters. A tab becomes a
+// space.
+func printable(text string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\t':
+			return ' '
+		case r < 0x20, r == 0x7F, r >= 0x80 && r <= 0x9F:
+			return -1
+		default:
+			return r
+		}
+	}, text)
 }
 
 // done writes what the printer holds to stdout.
@@ -218,7 +235,7 @@ address, and the text.`,
 				}
 				fmt.Fprintf(p, "%s  %s", p.styled(fmt.Sprintf("%*d", digits, link.Line), quiet), p.styled(link.URL, accent))
 				if text != "" && text != link.URL {
-					fmt.Fprintf(p, "  %s", text)
+					fmt.Fprintf(p, "  %s", printable(text))
 				}
 				fmt.Fprintln(p)
 			}
@@ -278,7 +295,7 @@ With --index, print the code of one block, as it is in the source. With
 					p.styled(fmt.Sprintf("%2d", i+1), strong),
 					p.styled(fmt.Sprintf("%d:%d", b.Line, b.EndLine), quiet),
 					p.styled(name, accent),
-					strings.TrimSpace(first))
+					printable(strings.TrimSpace(first)))
 			}
 			return p.done()
 		})
