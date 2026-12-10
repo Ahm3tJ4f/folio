@@ -111,7 +111,7 @@ func TestDocumentSection(t *testing.T) {
 		t.Errorf("expected ErrSectionNotFound, got %v", err)
 	}
 	_, err = doc.Section("s")
-	if !errors.Is(err, ErrSectionNotFound) || !strings.Contains(err.Error(), "Guide > Install") {
+	if !errors.Is(err, ErrAmbiguousSection) || !strings.Contains(err.Error(), "Guide > Install") {
 		t.Errorf("expected an error that lists the headings, got %v", err)
 	}
 	_, err = doc.Section("instll")
@@ -184,5 +184,33 @@ func BenchmarkParse(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		_ = Parse(source).Info()
+	}
+}
+
+// TestFrontMatter checks what counts as front matter: data between lines
+// of "---" or "+++" at the start, but not text between two thematic
+// breaks.
+func TestFrontMatter(t *testing.T) {
+	for _, v := range []struct {
+		source, front, title string
+		lines                int
+	}{
+		{"---\ntitle: A\n---\n# B\n", "title: A\n", "A", 4},
+		{"---\n# a comment\nauthor: x\n---\ntext\n", "# a comment\nauthor: x\n", "", 5},
+		{"+++\ntitle = \"T\"\n+++\ntext\n", "title = \"T\"\n", "T", 4},
+		{"---\n---\ntext\n", "", "", 3},
+		{"---\n\nslide one\n\n---\n\nslide two\n", "", "", 7},
+		{"---\ntitle:\nauthor: x\n---\n", "title:\nauthor: x\n", "", 4},
+	} {
+		doc := Parse([]byte(v.source))
+		if doc.FrontMatter() != v.front || doc.Title() != v.title || doc.Stats().Lines != v.lines {
+			t.Errorf("%q: expected front matter %q, title %q, and %d lines, got %q, %q, and %d",
+				v.source, v.front, v.title, v.lines, doc.FrontMatter(), doc.Title(), doc.Stats().Lines)
+		}
+	}
+
+	out, err := RenderString("---\n\nslide one\n\n---\n\nslide two\n", WithColorProfile(NoTTY))
+	if err != nil || !strings.Contains(out, "slide one") {
+		t.Errorf("expected the text between the breaks on the page, got %q", out)
 	}
 }

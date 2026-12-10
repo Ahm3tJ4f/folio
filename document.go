@@ -19,17 +19,55 @@ import (
 	gmtext "github.com/yuin/goldmark/text"
 )
 
-// ErrSectionNotFound is the error when no heading of a document matches the
-// section that was asked for, or when more than one does. Use errors.Is to
-// test for it.
-var ErrSectionNotFound = errors.New("section not found")
+// The errors of [Document.Section] and [Document.FindHeading]. Use
+// errors.Is to test for them.
+var (
+	// ErrSectionNotFound is the error when no heading of a document
+	// matches the query.
+	ErrSectionNotFound = errors.New("section not found")
+	// ErrAmbiguousSection is the error when more than one heading of a
+	// document matches the query. The error lists the headings, so a
+	// path of headings can select one of them.
+	ErrAmbiguousSection = errors.New("section is ambiguous")
+)
 
 // frontMatter matches front matter at the start of a document: YAML between
 // lines of "---", or TOML between lines of "+++".
 var frontMatter = regexp.MustCompile(`(?s)\A(?:---\r?\n(.*?\r?\n)?---|\+\+\+\r?\n(.*?\r?\n)?\+\+\+)[ \t]*(?:\r?\n|\z)`)
 
 // frontMatterTitle matches the title in YAML or TOML front matter.
-var frontMatterTitle = regexp.MustCompile(`(?m)^title\s*[:=]\s*(.+?)\s*$`)
+var frontMatterTitle = regexp.MustCompile(`(?m)^title[ \t]*[:=][ \t]*(.+?)[ \t]*$`)
+
+// frontMatterKey matches the first line of front matter that has data: a
+// key of YAML or TOML, or a table of TOML. A document that starts with a
+// thematic break has text there, and no front matter.
+var frontMatterKey = regexp.MustCompile(`^(?:[\w"'.-][^:=\n]*[:=]|\[[^\]\n]+\])`)
+
+// findFrontMatter returns the front matter at the start of the source,
+// without the lines that mark it, and where it ends. It returns -1 if the
+// source has no front matter.
+func findFrontMatter(source []byte) (data string, end int) {
+	m := frontMatter.FindSubmatchIndex(source)
+	if m == nil {
+		return "", -1
+	}
+	for _, group := range [][2]int{{m[2], m[3]}, {m[4], m[5]}} {
+		if group[0] >= 0 {
+			data = string(source[group[0]:group[1]])
+		}
+	}
+	for _, line := range strings.Split(data, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if !frontMatterKey.MatchString(line) {
+			return "", -1
+		}
+		break
+	}
+	return data, m[1]
+}
 
 // A Document is a markdown document that was parsed. It gives the structure
 // of the document: its outline, its links, and its code blocks. A
@@ -163,9 +201,9 @@ func parse(source []byte, cfg *config) *Document {
 	d := &Document{source: source, body: source, shared: &shared{code: map[ast.Node]*codeTokens{}}}
 
 	// Front matter is data for other tools. It is not a part of the page.
-	if loc := frontMatter.FindIndex(source); loc != nil {
-		d.skipped = bytes.Count(source[:loc[1]], []byte("\n"))
-		d.body = source[loc[1]:]
+	if _, end := findFrontMatter(source); end >= 0 {
+		d.skipped = bytes.Count(source[:end], []byte("\n"))
+		d.body = source[end:]
 	}
 	for i, c := range d.body {
 		if c == '\n' {
@@ -230,11 +268,8 @@ func (d *Document) FrontMatter() string {
 	if d.from > 1 {
 		return ""
 	}
-	m := frontMatter.FindSubmatch(d.source)
-	if m == nil {
-		return ""
-	}
-	return string(m[1]) + string(m[2])
+	data, _ := findFrontMatter(d.source)
+	return data
 }
 
 // Title returns the title of the document: the title in its front matter,
@@ -264,7 +299,8 @@ func (d *Document) Stats() Stats {
 
 // Info returns a summary of the structure of the document.
 func (d *Document) Info() Info {
-	return Info{
+	// The lists are empty, not nil, so that their JSON is a list.
+	info := Info{
 		Title:       d.Title(),
 		FrontMatter: d.FrontMatter(),
 		Stats:       d.Stats(),
@@ -272,6 +308,16 @@ func (d *Document) Info() Info {
 		Links:       d.Links(),
 		CodeBlocks:  d.CodeBlocks(),
 	}
+	if info.Outline == nil {
+		info.Outline = []Heading{}
+	}
+	if info.Links == nil {
+		info.Links = []Link{}
+	}
+	if info.CodeBlocks == nil {
+		info.CodeBlocks = []CodeBlock{}
+	}
+	return info
 }
 
 // Outline returns the headings of the document, in order.
@@ -380,7 +426,7 @@ func (d *Document) Links() []Link {
 			if n.AutoLinkType == ast.AutoLinkEmail && !strings.HasPrefix(strings.ToLower(url), "mailto:") {
 				url = "mailto:" + url
 			}
-			links = append(links, Link{Kind: "autolink", Text: string(n.Label(d.body)), URL: url, Line: d.lineOf(n)})
+			links = append(links, Link{Kind: "autolink", Text: clean(string(n.Label(d.body))), URL: url, Line: d.lineOf(n)})
 		}
 	})
 	return links
@@ -541,8 +587,9 @@ func (d *Document) Lines(from, to int) *Document {
 //     that is below another one
 //   - a part of the text of the heading, if only one heading has it
 //
-// If no heading matches, or more than one, the error wraps
-// [ErrSectionNotFound] and lists the headings to select from.
+// If no heading matches, the error wraps [ErrSectionNotFound], and it
+// names the nearest heading if one is near. If more than one heading
+// matches, the error wraps [ErrAmbiguousSection], and it lists them.
 func (d *Document) Section(query string) (*Document, error) {
 	h, err := d.FindHeading(query)
 	if err != nil {
@@ -591,7 +638,7 @@ func (d *Document) FindHeading(query string) (Heading, error) {
 				fmt.Fprintf(&list, "\n  line %d: %s", h.Line, strings.Join(h.Path, " > "))
 			}
 			return Heading{}, fmt.Errorf("%w: %q matches %d headings. Use a path to select one:%s",
-				ErrSectionNotFound, query, len(found), list.String())
+				ErrAmbiguousSection, query, len(found), list.String())
 		}
 	}
 
