@@ -152,6 +152,24 @@ func TestInspect(t *testing.T) {
 		t.Errorf("expected the links, got %q", r.stdout)
 	}
 
+	r = run(t, doc, "grep", "brew")
+	if r.code != 0 || !strings.Contains(r.stdout, "Guide > Install") || !strings.Contains(r.stdout, "8  brew install folio") {
+		t.Errorf("expected the match under its section, got %d: %q", r.code, r.stdout)
+	}
+	var matches []grepMatch
+	r = run(t, doc, "grep", "--json", "RUN")
+	if err := json.Unmarshal([]byte(r.stdout), &matches); err != nil || len(matches) != 0 {
+		t.Errorf("expected no match for a pattern with a capital letter, got %v: %s", err, r.stdout)
+	}
+	r = run(t, doc, "grep", "-i", "--json", "RUN")
+	if err := json.Unmarshal([]byte(r.stdout), &matches); err != nil || len(matches) != 1 || matches[0].Slug != "usage" {
+		t.Errorf("expected one match in the section Usage, got %v: %s", err, r.stdout)
+	}
+	r = run(t, doc, "grep", "nothing-like-this")
+	if r.code != 1 || r.stdout != "" || r.stderr != "" {
+		t.Errorf("expected status 1 and no output when nothing matches, got %d, %q, %q", r.code, r.stdout, r.stderr)
+	}
+
 	r = run(t, "", "agents")
 	if !strings.Contains(r.stdout, "folio outline") {
 		t.Errorf("expected the guide for agents, got %q", r.stdout)

@@ -103,6 +103,7 @@ folio info --json README.md        # the title, size, outline, links, and code
 folio -s "Usage" --raw README.md   # the markdown of one section
 folio -L 40:80 --raw README.md     # the markdown of lines 40 to 80
 folio code -i 2 README.md          # the code of the second code block
+folio grep timeout README.md       # matching lines, with their sections
 ```
 
 Line numbers are always the line numbers of the whole file, so an agent

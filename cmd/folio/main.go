@@ -378,6 +378,10 @@ func main() {
 // report writes the error to stderr, with a hint if it has none, and
 // returns the exit status for it.
 func report(err error) int {
+	var silent errSilent
+	if errors.As(err, &silent) {
+		return silent.code
+	}
 	fmt.Fprintln(os.Stderr, "folio:", err)
 	// An error that names what is close needs no more help.
 	hinted := strings.ContainsAny(err.Error(), "?\n")
@@ -431,7 +435,7 @@ func init() {
 	f.BoolVar(&flags.paper, "paper", false, "print the page on the paper color of the theme")
 
 	registerCompletions()
-	rootCmd.AddCommand(themesCmd(), outlineCmd(), infoCmd(), linksCmd(), codeCmd(), configCmd(), agentsCmd())
+	rootCmd.AddCommand(themesCmd(), outlineCmd(), infoCmd(), linksCmd(), codeCmd(), grepCmd(), configCmd(), agentsCmd())
 }
 
 // registerCompletions tells the shell what the values of the flags can be.

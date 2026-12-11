@@ -92,7 +92,7 @@ range is in the section, folio shows an error.
 
 ## Describe a document
 
-These commands print information about a document. Each command takes the
+These commands print information about a document, or find text in it. Each command takes the
 same argument as `folio`, and the flags `--section` and `--lines`. With
 `--json`, each command prints JSON. See [agents.md](agents.md) for the
 form of the JSON.
@@ -103,10 +103,32 @@ form of the JSON.
 | `folio info`   | The title, the size, and the number of headings, links, and code blocks. |
 | `folio links`  | The links and images, with their line numbers and addresses.            |
 | `folio code`   | The code blocks, with their numbers, lines, and languages.              |
+| `folio grep`   | The lines that match a pattern, below the paths of their sections.      |
 
 `folio code -i N` prints the code of the block with the number N, as it
 is in the source. `folio code -l LANG` shows only the blocks of the
 language.
+
+### Find text
+
+```sh
+folio grep PATTERN [FILE|DIR|URL|-]
+```
+
+`folio grep` prints the lines of the markdown that match the pattern. It
+puts each match below the path of headings of its section, such as
+`Guide > Install`. Give the path to `--section` to read the whole section.
+
+The pattern is a regular expression of Go. The search ignores case, unless
+the pattern has a capital letter.
+
+| Flag                    | Description                                         |
+| ----------------------- | --------------------------------------------------- |
+| `-i`, `--ignore-case`   | Ignore case, also when the pattern has a capital letter. |
+| `-F`, `--fixed-strings` | Find the pattern as text, not as a regular expression. |
+| `--json`                | Print JSON.                                         |
+
+If no line matches, `grep` prints nothing and exits with the code 1.
 
 ## Themes
 
@@ -190,7 +212,7 @@ macOS, this is `~/Library/Caches/folio`.
 | Code | Meaning                                       |
 | ---- | --------------------------------------------- |
 | `0`  | Folio did the work.                           |
-| `1`  | An error occurred.                            |
+| `1`  | An error occurred, or `grep` found no match.  |
 | `3`  | The section or the theme was not found, or more than one section matches. |
 
 Errors go to stderr. A script can use the code `3` to try a different

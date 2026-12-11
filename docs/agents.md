@@ -39,10 +39,11 @@ Thus, an agent can run folio as it runs `cat`.
 | `folio links FILE`            | The links, each with its line number.                |
 | `folio code FILE`             | The code blocks, each with its number and lines.     |
 | `folio code -i N FILE`        | The code of block `N`, as it is in the file.         |
+| `folio grep PATTERN FILE`     | The lines that match, below the paths of their sections. |
 
 `FILE` can be a file, a directory (folio reads its README), an `https://`
-address, or `-` for stdin. Add `--json` to `outline`, `info`, `links`, and
-`code` to get JSON.
+address, or `-` for stdin. Add `--json` to `outline`, `info`, `links`,
+`code`, and `grep` to get JSON.
 
 The flags `--section` and `--lines` work with all these commands. For
 example, `folio code -s install FILE` lists only the code blocks of the
@@ -111,6 +112,19 @@ The `kind` is `link`, `image`, or `autolink`. A link can have a `title`.
 
 `line` and `end_line` are the lines of the fences.
 
+`folio grep --json` prints a list of the lines that match:
+
+```json
+[
+  {"line": 43, "text": "go install github.com/ahm3tj4f/folio/cmd/folio@latest", "section": ["Folio", "Installation"], "slug": "installation"}
+]
+```
+
+`section` is the path of headings of the section that holds the line. Give
+the `slug` to `--section` to read the whole section. If no line matches,
+`grep` prints nothing and exits with the code 1, as the grep command does.
+With `--json`, it prints `[]` and exits with the code 0.
+
 `folio info --json` prints one object with all of these:
 
 | Key            | Value                                                     |
@@ -127,5 +141,5 @@ The `kind` is `link`, `image`, or `autolink`. A link can have a `title`.
 | Code | Meaning                                  |
 | ---- | ---------------------------------------- |
 | `0`  | Folio did the work.                      |
-| `1`  | An error occurred. Stderr tells why.     |
+| `1`  | An error occurred, and stderr tells why. Or `grep` found no match. |
 | `3`  | The section or the theme was not found, or more than one section matches. |
