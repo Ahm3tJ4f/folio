@@ -40,7 +40,7 @@ pipe or a file, folio prints the page.
 | `--links MODE`         | How to show links: `inline`, `hyperlink`, or `hidden`.                    |
 | `-n`, `--line-numbers` | Show the number of each line in code blocks.                              |
 | `--paper`              | Print the page on the background color of the theme.                      |
-| `-m`, `--mouse`        | Scroll with the mouse wheel in the pager. The default is `true`.          |
+| `-m`, `--mouse`        | Use the mouse in the pager to scroll and to select text. The default is `true`. With `--mouse=false`, the terminal selects text. |
 
 The flags `--section`, `--lines`, `--theme`, `--width`, and `--color` work
 with the other commands too.

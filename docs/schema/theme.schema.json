@@ -1583,6 +1583,41 @@
           },
           "type": "object"
         },
+        "selection": {
+          "additionalProperties": false,
+          "description": "Text that is selected with the mouse.",
+          "properties": {
+            "background": {
+              "description": "The color behind the text.",
+              "type": "string"
+            },
+            "bold": {
+              "description": "Show the text in bold.",
+              "type": "boolean"
+            },
+            "color": {
+              "description": "The color of the text.",
+              "type": "string"
+            },
+            "faint": {
+              "description": "Show the text with less intensity.",
+              "type": "boolean"
+            },
+            "italic": {
+              "description": "Show the text in italics.",
+              "type": "boolean"
+            },
+            "strikethrough": {
+              "description": "Strike the text through.",
+              "type": "boolean"
+            },
+            "underline": {
+              "description": "Underline the text.",
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
         "status": {
           "additionalProperties": false,
           "description": "Messages in the status line.",

@@ -94,6 +94,8 @@ type model struct {
 	current int             // the selected match, or -1
 	origin  int             // the line of the page in view when a search or a list opened
 
+	sel *selection // the text that is selected with the mouse, if any
+
 	picker      picker            // the list, when one is open
 	headings    []folio.Heading   // the headings in the list of the outline
 	themes      []folio.ThemeInfo // the themes in the list of themes
@@ -182,6 +184,15 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.statusMessage = statusMessage{}
 		}
 
+	case tea.MouseClickMsg:
+		m.mouseDown(msg.Mouse())
+
+	case tea.MouseMotionMsg:
+		m.mouseDrag(msg.Mouse())
+
+	case tea.MouseReleaseMsg:
+		cmds = append(cmds, m.mouseUp())
+
 	default:
 		// Other messages, such as the mouse wheel, go to the viewport.
 		// While the user types, they go to the input too, such as a paste.
@@ -202,7 +213,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // View returns the page in view, the help or the list if one is open, and
 // the status bar, on the paper of the theme.
 func (m model) View() tea.View {
-	parts := []string{m.viewport.View()}
+	rows := strings.Split(m.viewport.View(), "\n")
+	m.paintSelection(rows)
+	parts := []string{strings.Join(rows, "\n")}
 	switch {
 	case m.state == stateOutline || m.state == stateThemes:
 		parts = append(parts, m.pickerView())

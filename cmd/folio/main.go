@@ -429,7 +429,7 @@ func init() {
 	f := rootCmd.Flags()
 	f.BoolVarP(&flags.print, "print", "p", false, "print the page instead of opening the pager")
 	f.BoolVar(&flags.raw, "raw", false, "print the markdown, not the page")
-	f.BoolP("mouse", "m", true, "scroll with the mouse wheel")
+	f.BoolP("mouse", "m", true, "use the mouse in the pager to scroll and to select text")
 	f.String("links", string(folio.LinksInline), "where links go: inline, hyperlink, or hidden")
 	f.BoolVarP(&flags.lineNumbers, "line-numbers", "n", false, "number the lines of code blocks")
 	f.BoolVar(&flags.paper, "paper", false, "print the page on the paper color of the theme")

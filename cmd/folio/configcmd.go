@@ -21,7 +21,8 @@ const defaultConfigFile = `{
   // The widest that the text column gets, in cells.
   "width": 78,
 
-  // Scroll with the mouse wheel in the pager.
+  // Use the mouse in the pager: the wheel scrolls, and a drag selects and
+  // copies text. Set it to false to let the terminal select text.
   "mouse": true,
 
   // Where links go: "inline" shows the address after the text of a link,

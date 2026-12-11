@@ -79,11 +79,19 @@ common HTML elements of README files.
 | `t`                             | Switch between the dark and light themes   |
 | `T`                             | Choose a theme                             |
 | `e`                             | Edit the file at the line at the top       |
-| `c`                             | Copy the markdown                          |
+| `c`                             | Copy the selection, or else the markdown   |
+| Drag with the mouse             | Select text and copy it                    |
 | `r`                             | Reload                                     |
-| `esc`                           | Clear the search                           |
+| `esc`                           | Clear the selection or the search          |
 | `?`                             | Help                                       |
 | `q`                             | Quit                                       |
+
+The pager uses the mouse, so that the wheel can scroll. To copy text,
+drag over it: folio selects the text and copies it when you release the
+button. Press `esc` to clear the selection. To let the terminal select
+text, start folio with `--mouse=false` or set `FOLIO_ENABLE_MOUSE=false`.
+Many terminals also use their own selection when you hold a key, such as
+Shift, while you drag.
 
 The search ignores case, unless the query has a capital letter. In the
 outline and in the list of themes, type to filter the list. The page shows

@@ -19,7 +19,9 @@ type Config struct {
 	// narrower screen, the column is narrower.
 	MaxWidth int
 
-	// EnableMouse lets the mouse wheel scroll the page.
+	// EnableMouse lets the pager use the mouse: the wheel scrolls the page,
+	// and a drag selects text and copies it. Without it, the terminal
+	// selects text itself.
 	EnableMouse bool
 
 	// Line is the line of the source that the pager opens the page at.

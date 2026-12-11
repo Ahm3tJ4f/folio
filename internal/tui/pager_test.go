@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/ahm3tj4f/folio"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // TestSelectedMatch checks that the match that the status bar counts is the
@@ -173,4 +174,52 @@ func selectedLine(m model) int {
 		}
 	}
 	return -1
+}
+
+// TestSelection checks that a drag over the page selects the text under
+// it, that the selection shows, and that a click clears it.
+func TestSelection(t *testing.T) {
+	m := newTestModel(t, "First paragraph of text.\n\nSecond paragraph, longer.\n\nThird.\n")
+	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+
+	// Find the row and the column of the first paragraph on the screen.
+	row, col := -1, -1
+	for i, line := range strings.Split(m.viewport.View(), "\n") {
+		if c := strings.Index(ansi.Strip(line), "First"); c >= 0 {
+			row, col = i, c
+			break
+		}
+	}
+	if row < 0 {
+		t.Fatal("expected the first paragraph on the screen")
+	}
+
+	// Drag from "paragraph" on the first line to the "o" of "Second", two
+	// lines down. The cells at both ends are selected.
+	m = update(t, m,
+		tea.MouseClickMsg{X: col + 6, Y: row, Button: tea.MouseLeft},
+		tea.MouseMotionMsg{X: col + 3, Y: row + 2, Button: tea.MouseLeft},
+	)
+	if got, want := m.selectedText(), "paragraph of text.\n\nSeco"; got != want {
+		t.Errorf("expected the selection %q, got %q", want, got)
+	}
+	sgr, _, _ := strings.Cut(m.renderer.Styled("x", m.styles.pager.Selection), "x")
+	if !strings.Contains(m.View().Content, sgr+"paragraph of text.") {
+		t.Error("expected the view to show the selection")
+	}
+
+	// Letting go keeps the selection, so that c can copy it again.
+	m = update(t, m, tea.MouseReleaseMsg{X: col + 3, Y: row + 2, Button: tea.MouseLeft})
+	if m.sel == nil || m.sel.active || m.statusMessage.message != "copied 3 lines" {
+		t.Errorf("expected a selection that is copied, got %+v and %q", m.sel, m.statusMessage.message)
+	}
+
+	// A click without a drag clears the selection.
+	m = update(t, m,
+		tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft},
+		tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft},
+	)
+	if m.sel != nil {
+		t.Errorf("expected a click to clear the selection, got %+v", m.sel)
+	}
 }

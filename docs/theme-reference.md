@@ -190,6 +190,7 @@ It has all the keys of [Style](#style), and these keys:
 | `border` | [Style](#style) | The frame of a list, such as the outline. |
 | `item` | [Style](#style) | The items of a list. |
 | `selected_item` | [Style](#style) | The selected item of a list. |
+| `selection` | [Style](#style) | Text that is selected with the mouse. |
 | `item_detail` | [Style](#style) | The quiet text beside an item of a list. |
 
 ## Colors

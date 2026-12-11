@@ -38,7 +38,8 @@ type settings struct {
 	LightTheme string `json:"light_theme"`
 	// Width is the widest that the text column gets.
 	Width int `json:"width"`
-	// Mouse lets the mouse wheel scroll the page in the pager.
+	// Mouse lets the pager use the mouse: the wheel scrolls, and a drag
+	// selects and copies text.
 	Mouse bool `json:"mouse"`
 	// Links is how the page shows where links go.
 	Links folio.LinkMode `json:"links"`
