@@ -1,9 +1,18 @@
 # Folio for coding agents
 
-A coding agent, such as Claude Code, often reads markdown files: READMEs,
-design documents, and changelogs. A long file uses much of the context of
-the agent. Folio lets the agent read the structure of a file first, and
-then only the part that it needs.
+Folio is made to be controlled by coding agents, such as Claude Code. The
+agent does the work with the command line. The user reads in the viewer.
+
+Folio helps an agent in two ways:
+
+- **It shows documents to the user.** An agent writes a plan, a report, or
+  a long explanation as markdown, and folio shows it in a viewer in the
+  terminal. No file is necessary. The user reads it with good typography,
+  an outline, search, and themes. The agent can update the document, move
+  the view, and read what the user selects.
+- **It reads documents for the agent.** A long markdown file uses much of
+  the context of an agent. Folio gives the structure of a file first, and
+  then only the part that the agent needs.
 
 ## Tell the agent about folio
 
@@ -16,7 +25,117 @@ folio agents >> AGENTS.md
 The guide is short. It tells the agent which commands to use. Run
 `folio agents` to read it.
 
-## How folio acts in a pipe
+If the agent speaks the Model Context Protocol, you can give it the tools
+of folio as an MCP server too. For Claude Code:
+
+```sh
+claude mcp add folio -- folio mcp
+```
+
+## Show documents to the user
+
+The agent sends markdown to `folio show` on stdin:
+
+```sh
+folio show <<'EOF'
+# Plan for the cache
+
+## Problem
+
+The cache keeps entries after they expire.
+EOF
+```
+
+`folio show` returns at once, and prints the ID of the document. The
+document shows in the viewer of the terminal. If the viewer is not open,
+`folio show` opens it in a new pane. It can do this in Rex, tmux, zellij,
+WezTerm, and kitty. In other terminals, the user opens a viewer with
+`folio viewer`, or sets `FOLIO_LAUNCH` (see [cli.md](cli.md#the-viewer)).
+
+### Documents and IDs
+
+The viewer keeps each document that it gets. The user goes from one to the
+next with `tab`, and lists them with `D`.
+
+Each document has an ID. The ID is the value of `--id`, or else the slug
+of the title, or else the slug of the first heading. Thus, `# Plan for the
+cache` gets the ID `plan-for-the-cache`.
+
+| Command                                  | Result                                                   |
+| ---------------------------------------- | -------------------------------------------------------- |
+| `folio show FILE`                        | Show a file. Markdown on stdin needs no file.            |
+| `folio show --markdown "# Hi"`           | Show the markdown of the flag.                           |
+| `folio show --id plan ...`               | Show the document with the ID `plan`. If the viewer has it, change it. |
+| `folio show --id plan --append ...`      | Add the markdown to the end of the document `plan`.      |
+| `folio show --background ...`            | Add the document, but keep the view on the current document. |
+| `folio show -s "Risks" ...`              | Show the document at a section.                          |
+| `folio viewer goto "Risks"`              | Scroll the viewer to a section, or to a line.            |
+| `folio viewer theme gruvbox-light`       | Change the theme of the viewer.                          |
+| `folio viewer close plan`                | Take the document `plan` out of the viewer.              |
+| `folio viewer status --json`             | Tell what the user reads.                                |
+
+When a document changes, the user stays at the same place in it. When an
+agent adds to the end of the document and the user reads the end, the view
+follows the new text. Thus, an agent can write a long document in parts,
+and the user can read it while the agent writes.
+
+### What the user reads
+
+`folio viewer status --json` tells what the viewer shows:
+
+```json
+{
+  "ok": true,
+  "id": "plan-for-the-cache",
+  "status": {
+    "theme": "flexoki-dark",
+    "documents": [
+      {"id": "plan-for-the-cache", "title": "Plan for the cache", "lines": 42, "current": true}
+    ],
+    "view": {
+      "id": "plan-for-the-cache",
+      "first_line": 12,
+      "last_line": 38,
+      "section": ["Plan for the cache", "Problem"],
+      "slug": "problem",
+      "percent": 40,
+      "selection": "The cache keeps entries after they expire."
+    }
+  }
+}
+```
+
+`selection` is the text that the user selected with the mouse. When the
+user asks about "this part", the agent can read the selection, or the
+section on the screen.
+
+### One viewer for each window
+
+Each window of Rex, tmux, or zellij has a viewer of its own. Thus, an agent
+shows its documents in the window where it runs. In other terminals, there
+is one viewer, named `default`. Set `FOLIO_VIEWER` or `--viewer` to use
+another name.
+
+A pager that reads a file, such as `folio README.md`, is a viewer too, if
+no other viewer has its name.
+
+### The MCP server
+
+`folio mcp` gives the same functions as tools of the Model Context
+Protocol:
+
+| Tool             | Function                                                    |
+| ---------------- | ----------------------------------------------------------- |
+| `show_document`  | Show a document, change it, or add to it.                   |
+| `viewer_status`  | Tell what the user reads and selects.                       |
+| `goto`           | Scroll to a section or a line.                              |
+| `set_theme`      | Change the theme.                                           |
+| `list_themes`    | List the themes.                                            |
+| `close_document` | Take a document out of the viewer.                          |
+
+## Read documents
+
+### How folio acts in a pipe
 
 When the output of folio is not a terminal, folio:
 
@@ -27,7 +146,7 @@ When the output of folio is not a terminal, folio:
 
 Thus, an agent can run folio as it runs `cat`.
 
-## The commands
+### The commands
 
 | Command                       | Output                                              |
 | ----------------------------- | --------------------------------------------------- |
@@ -53,7 +172,7 @@ Line numbers are always the line numbers of the whole file, also in a
 section. Thus, an agent can read a section and then edit the file at the
 right line.
 
-## Sections
+### Sections
 
 The query of `--section` (`-s`) can be:
 
@@ -73,7 +192,7 @@ folio: section not found: "instl". Did you mean "Installation"?
 If more than one heading matches, folio lists them with their lines and
 paths. It exits with the code 3.
 
-## The JSON output
+### The JSON output
 
 `folio outline --json` prints a list of headings:
 

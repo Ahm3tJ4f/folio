@@ -5,8 +5,11 @@ Read markdown in the terminal, set like a book.
 ![Folio shows a document in the pager](docs/images/pager.png)
 
 Folio shows a markdown document as a calm column of text in the middle of
-the terminal. It is a pager for people, a plain-text reader for scripts and
-coding agents, and a Go library that you can change in every detail.
+the terminal. Coding agents control it: they show you their plans,
+reports, and long answers in it, without a file, and you read them with
+the best reading experience that a terminal can give. It is also a
+plain-text reader for scripts, and a Go library that you can change in
+every detail.
 
 - **Fast.** Folio has its own layout engine. It prints a 500 KB document in
   0.05 seconds. [Glow](https://github.com/charmbracelet/glow) takes 2.3
@@ -17,9 +20,13 @@ coding agents, and a Go library that you can change in every detail.
 - **A pager that helps you read.** Search as you type, go to a heading from
   the outline, try the themes on your document, and edit the file at the
   line that you read. The page follows the file while you edit it.
-- **Made for agents too.** Folio can print the outline of a document, one
-  section, or a range of lines. It can describe a document as JSON, with
-  the line number of each heading, link, and code block.
+- **Made for agents.** An agent runs `folio show` to show you a document.
+  The viewer opens in a new pane, keeps each document, and updates a
+  document in place. The agent can scroll the viewer and read what you
+  select. Folio is an MCP server too.
+- **A reader for agents.** Folio prints the outline of a document, one
+  section, or a range of lines, with the line numbers of the file. It can
+  describe a document as JSON.
 - **A library to build on.** Render markdown, read the structure of a
   document, and draw parts of the page yourself, such as diagrams.
 
@@ -76,6 +83,8 @@ common HTML elements of README files.
 | `n` `N`                         | Next match, previous match                 |
 | `o`                             | Open the outline: go to a heading          |
 | `]` `[`                         | Next heading, previous heading             |
+| `tab` `shift+tab`               | Next document, previous document           |
+| `D`                             | List the documents                         |
 | `t`                             | Switch between the dark and light themes   |
 | `T`                             | Choose a theme                             |
 | `e`                             | Edit the file at the line at the top       |
@@ -102,6 +111,42 @@ the selected heading or theme while you move through the list. Press
 
 ## For coding agents
 
+### Show documents to you
+
+When an agent writes a plan, a report, or a long explanation, it shows it
+in the viewer, without a file:
+
+```sh
+folio show <<'EOF'
+# Plan for the cache
+...
+EOF
+```
+
+If the viewer is not open, `folio show` opens it in a new pane of Rex,
+tmux, zellij, WezTerm, or kitty. In other terminals, run `folio viewer`.
+The viewer keeps each document. Press `tab` to go to the next one, and
+`D` to list them.
+
+```sh
+folio show --id plan --append <<< "- one more step"  # add to a document
+folio viewer goto "Risks"                           # scroll to a section
+folio viewer status --json                          # what you read and select
+```
+
+A document with the same ID changes in place, and you stay where you are.
+When you select text with the mouse, the agent can read it with
+`folio viewer status`. Thus, you can ask the agent about "this part".
+
+Agents that speak the Model Context Protocol get the same functions as
+tools. For Claude Code:
+
+```sh
+claude mcp add folio -- folio mcp
+```
+
+### Read documents
+
 An agent reads a long document best in parts. Folio gives the structure
 first, and then the part that the agent needs:
 
@@ -122,8 +167,9 @@ guide of folio to the instructions of your project:
 folio agents >> AGENTS.md
 ```
 
-See [docs/agents.md](docs/agents.md) for the JSON output and the exit
-codes.
+The guide tells the agent to show its documents in the viewer, and to read
+long files in parts. See [docs/agents.md](docs/agents.md) for the JSON
+output and the exit codes.
 
 ## Themes
 

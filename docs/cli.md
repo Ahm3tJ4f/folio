@@ -130,6 +130,82 @@ the pattern has a capital letter.
 
 If no line matches, `grep` prints nothing and exits with the code 1.
 
+## The viewer
+
+The viewer is a pager that waits for documents. Programs, such as coding
+agents, show documents in it and control it. See [agents.md](agents.md)
+for the full workflow.
+
+```sh
+folio viewer                     # open a viewer in this terminal
+folio show [FILE|URL|-] [flags]  # show a document in the viewer
+folio viewer status              # tell what the viewer shows
+folio viewer goto SECTION|LINE   # scroll the viewer
+folio viewer theme NAME          # change the theme of the viewer
+folio viewer close [ID]          # take a document out of the viewer
+folio mcp                        # run the commands as an MCP server
+```
+
+`folio show` reads the markdown from stdin, from `--markdown`, or from a
+file or an address. It returns at once, and prints the ID of the document.
+
+| Flag                  | Description                                                     |
+| --------------------- | --------------------------------------------------------------- |
+| `--markdown TEXT`     | The markdown to show, instead of stdin or a file.               |
+| `--title TEXT`        | The title of the document. The default is its first heading.    |
+| `--id ID`             | The ID of the document. A document with the same ID is changed. |
+| `-a`, `--append`      | Add the markdown to the end of the document with the ID.        |
+| `--background`        | Add the document, but keep the view on the current document.   |
+| `-s`, `--section`     | Show the document at a section.                                 |
+| `-L`, `--lines`       | Show the document at the first line of the range.               |
+| `--no-launch`         | If no viewer is open, show an error. Do not open a viewer.      |
+| `--viewer NAME`       | The name of the viewer.                                         |
+| `--json`              | Print the status of the viewer as JSON.                         |
+
+### Open the viewer
+
+If no viewer is open, `folio show` opens one in a new pane. It finds the
+terminal from the environment:
+
+| Terminal | Command that opens the pane                       |
+| -------- | ------------------------------------------------- |
+| Rex      | `rex split --focus=false`                         |
+| tmux     | `tmux split-window -h -d`                         |
+| zellij   | `zellij run --direction right`                    |
+| WezTerm  | `wezterm cli split-pane --right`                  |
+| kitty    | `kitten @ launch --location=vsplit --keep-focus` (it needs remote control) |
+
+In other terminals, open a viewer with `folio viewer`. Or set
+`FOLIO_LAUNCH` to a shell command that opens a terminal. In the command,
+`{}` stands for the command of the viewer. For example, this command opens
+the viewer in a new window of the Terminal app of macOS:
+
+```sh
+export FOLIO_LAUNCH='osascript -e "tell app \"Terminal\" to do script \"{}\""'
+```
+
+### Names of viewers
+
+Each window of Rex or tmux, and each session of zellij, has a viewer of its
+own. In other terminals, the viewer is named `default`. `FOLIO_VIEWER` or
+`--viewer` sets another name. A pager that reads a file is a viewer too, if
+no other viewer has its name.
+
+A viewer listens on a Unix socket in `$FOLIO_RUNTIME_DIR`. If that is not
+set, the socket is in `$XDG_RUNTIME_DIR/folio`, or else in a directory of
+the user in the temporary directory. Only the user can open it.
+
+### Keys of the viewer
+
+The viewer has all the keys of the pager, and these keys for documents:
+
+| Key              | Action                                       |
+| ---------------- | -------------------------------------------- |
+| `tab`            | Next document                                |
+| `shift+tab`      | Previous document                            |
+| `D`              | List the documents                           |
+| `x`              | Close the document, if it came from a program |
+
 ## Themes
 
 | Command                          | Result                                                         |
@@ -153,6 +229,7 @@ to write the imported themes to a different directory. See
 | `folio config`      | Show the settings, the config file, and the themes directory. |
 | `folio config init` | Write a config file with the default settings.             |
 | `folio agents`      | Print the guide for coding agents.                         |
+| `folio mcp`         | Run folio as an MCP server. See [agents.md](agents.md#the-mcp-server). |
 | `folio completion SHELL` | Print the completion script for `bash`, `zsh`, `fish`, or `powershell`. |
 
 The completion script completes the names of themes and the slugs of
@@ -212,7 +289,7 @@ macOS, this is `~/Library/Caches/folio`.
 | Code | Meaning                                       |
 | ---- | --------------------------------------------- |
 | `0`  | Folio did the work.                           |
-| `1`  | An error occurred, or `grep` found no match.  |
+| `1`  | An error occurred, or `grep` found no match. For `folio show`, no viewer is open and none could be opened. |
 | `3`  | The section or the theme was not found, or more than one section matches. |
 
 Errors go to stderr. A script can use the code `3` to try a different
