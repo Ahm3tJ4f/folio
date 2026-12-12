@@ -9,18 +9,68 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ahm3tj4f/folio"
+	"github.com/ahm3tj4f/folio/internal/remote"
 )
 
 // TestMain runs folio itself when the test runs its own binary with
 // FOLIO_TEST_MAIN set, so that the tests can call folio as a user does.
 func TestMain(m *testing.M) {
+	if os.Getenv("FOLIO_TEST_FAKE_VIEWER") != "" {
+		fakeViewer()
+		os.Exit(0)
+	}
 	if os.Getenv("FOLIO_TEST_MAIN") != "" {
 		main()
 		os.Exit(0)
 	}
 	os.Exit(m.Run())
+}
+
+// fakeViewer stands for a viewer that "folio show" opens: it answers the
+// first request, and then ends. The last argument is its name.
+func fakeViewer() {
+	l, err := remote.Listen(os.Args[len(os.Args)-1])
+	if err != nil {
+		os.Exit(1)
+	}
+	done := make(chan struct{}, 1)
+	go remote.Serve(l, func(req remote.Request) remote.Response {
+		done <- struct{}{}
+		return remote.Response{OK: true, ID: "launched", Status: &remote.Status{Theme: req.Markdown}}
+	})
+	select {
+	case <-done:
+		time.Sleep(200 * time.Millisecond)
+	case <-time.After(10 * time.Second):
+	}
+	_ = l.Close()
+}
+
+// testEnv returns the environment of a run of folio: the environment of
+// the test, without the terminal multiplexers, which would open real
+// panes, and with empty settings.
+func testEnv(t *testing.T, extra ...string) []string {
+	t.Helper()
+	var env []string
+	for _, v := range os.Environ() {
+		key, _, _ := strings.Cut(v, "=")
+		switch key {
+		case "REX_BLOCK", "TMUX", "ZELLIJ", "ZELLIJ_SESSION_NAME", "WEZTERM_PANE", "KITTY_WINDOW_ID", "FOLIO_LAUNCH", "FOLIO_VIEWER":
+			continue
+		}
+		env = append(env, v)
+	}
+	env = append(env,
+		"FOLIO_TEST_MAIN=1",
+		"FOLIO_CONFIG_DIR="+t.TempDir(),
+		"XDG_CACHE_HOME="+t.TempDir(),
+		"NO_COLOR=1",
+		"FOLIO_THEME=", "FOLIO_WIDTH=", "FOLIO_LINKS=",
+	)
+	return append(env, extra...)
 }
 
 // result is what a run of folio wrote, and how it ended.
@@ -33,14 +83,14 @@ type result struct {
 // configuration.
 func run(t *testing.T, stdin string, args ...string) result {
 	t.Helper()
+	return runEnv(t, stdin, nil, args...)
+}
+
+// runEnv runs folio as run does, with more environment variables.
+func runEnv(t *testing.T, stdin string, extra []string, args ...string) result {
+	t.Helper()
 	cmd := exec.Command(os.Args[0], args...) //nolint:gosec
-	cmd.Env = append(os.Environ(),
-		"FOLIO_TEST_MAIN=1",
-		"FOLIO_CONFIG_DIR="+t.TempDir(),
-		"XDG_CACHE_HOME="+t.TempDir(),
-		"NO_COLOR=1",
-		"FOLIO_THEME=", "FOLIO_WIDTH=", "FOLIO_LINKS=",
-	)
+	cmd.Env = testEnv(t, extra...)
 	cmd.Stdin = strings.NewReader(stdin)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -223,7 +273,7 @@ func TestConfigInit(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(os.Args[0], "config", "init", "--force") //nolint:gosec
-	cmd.Env = append(os.Environ(), "FOLIO_TEST_MAIN=1", "FOLIO_CONFIG_DIR="+dir, "XDG_CACHE_HOME="+t.TempDir())
+	cmd.Env = append(testEnv(t), "FOLIO_CONFIG_DIR="+dir)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("expected config init to work, got %v: %s", err, out)
 	}
@@ -300,5 +350,113 @@ func TestSettings(t *testing.T) {
 	}
 	if err := s.readEnv(func(string) string { return "wide" }); err == nil {
 		t.Error("expected an error for a width that is not a number")
+	}
+}
+
+// TestShow checks that "folio show" sends the document to the viewer, and
+// that the viewer commands send their requests.
+func TestShow(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("FOLIO_RUNTIME_DIR", dir)
+	env := []string{"FOLIO_RUNTIME_DIR=" + dir, "FOLIO_VIEWER=test"}
+
+	r := runEnv(t, "# Plan\n", env, "show", "--no-launch")
+	if r.code != 1 || !strings.Contains(r.stderr, `no viewer is open: "test"`) {
+		t.Errorf("expected an error without a viewer, got %d: %q", r.code, r.stderr)
+	}
+
+	l, err := remote.Listen("test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close() //nolint:errcheck
+	requests := make(chan remote.Request, 10)
+	go remote.Serve(l, func(req remote.Request) remote.Response {
+		requests <- req
+		return remote.Response{OK: true, ID: "plan", Status: &remote.Status{Theme: "one-dark", Documents: []remote.Document{}}}
+	})
+
+	r = runEnv(t, "# Plan\n\nStep one.\n", env, "show", "-s", "risks", "--id", "plan")
+	if r.code != 0 || r.stdout != "plan\n" {
+		t.Fatalf("expected the ID of the document, got %d: %q %q", r.code, r.stdout, r.stderr)
+	}
+	if req := <-requests; req.Cmd != remote.CmdShow || req.Markdown != "# Plan\n\nStep one.\n" || req.Section != "risks" || req.ID != "plan" {
+		t.Errorf("expected the document to reach the viewer, got %+v", req)
+	}
+
+	r = runEnv(t, "", env, "show", "--markdown", "- one more", "--append", "--id", "plan")
+	if req := <-requests; r.code != 0 || !req.Append || req.Markdown != "- one more" {
+		t.Errorf("expected markdown that is added, got %+v", req)
+	}
+
+	r = runEnv(t, "", env, "viewer", "goto", "42")
+	if req := <-requests; r.code != 0 || req.Cmd != remote.CmdGoto || req.Line != 42 {
+		t.Errorf("expected a goto to line 42, got %+v", req)
+	}
+
+	r = runEnv(t, "", env, "viewer", "status", "--json")
+	var resp remote.Response
+	if err := json.Unmarshal([]byte(r.stdout), &resp); err != nil || resp.Status.Theme != "one-dark" {
+		t.Errorf("expected the status as JSON, got %v: %q", err, r.stdout)
+	}
+	<-requests
+}
+
+// TestShowLaunch checks that "folio show" opens a viewer with the command
+// of FOLIO_LAUNCH when no viewer is open.
+func TestShowLaunch(t *testing.T) {
+	dir := t.TempDir()
+	env := []string{
+		"FOLIO_RUNTIME_DIR=" + dir, "FOLIO_VIEWER=launched",
+		"FOLIO_LAUNCH=FOLIO_TEST_FAKE_VIEWER=1 {} &",
+	}
+	r := runEnv(t, "", env, "show", "--markdown", "# Hello", "--json")
+	var resp remote.Response
+	if err := json.Unmarshal([]byte(r.stdout), &resp); err != nil || resp.ID != "launched" || resp.Status.Theme != "# Hello" {
+		t.Errorf("expected the opened viewer to answer, got %v: %q %q", err, r.stdout, r.stderr)
+	}
+}
+
+// TestMCP checks the server of the Model Context Protocol: the handshake,
+// the list of tools, and a call that reaches the viewer.
+func TestMCP(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("FOLIO_RUNTIME_DIR", dir)
+	l, err := remote.Listen("mcp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close() //nolint:errcheck
+	go remote.Serve(l, func(req remote.Request) remote.Response {
+		return remote.Response{OK: true, ID: req.ID, Status: &remote.Status{Theme: "dracula"}}
+	})
+
+	in := strings.Join([]string{
+		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{}}}`,
+		`{"jsonrpc":"2.0","method":"notifications/initialized"}`,
+		`{"jsonrpc":"2.0","id":2,"method":"tools/list"}`,
+		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"show_document","arguments":{"markdown":"# Hi","id":"hi"}}}`,
+		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"set_theme","arguments":{}}}`,
+		`{"jsonrpc":"2.0","id":5,"method":"nothing"}`,
+	}, "\n") + "\n"
+	r := runEnv(t, in, []string{"FOLIO_RUNTIME_DIR=" + dir, "FOLIO_VIEWER=mcp"}, "mcp")
+
+	lines := strings.Split(strings.TrimSpace(r.stdout), "\n")
+	if len(lines) != 5 {
+		t.Fatalf("expected 5 answers, got %d: %s %s", len(lines), r.stdout, r.stderr)
+	}
+	for _, v := range []struct {
+		line int
+		want string
+	}{
+		{0, `"protocolVersion":"2025-03-26"`},
+		{1, `"name":"show_document"`},
+		{2, `\"theme\": \"dracula\"`},
+		{3, `"isError":false`},
+		{4, `"code":-32601`},
+	} {
+		if !strings.Contains(lines[v.line], v.want) {
+			t.Errorf("answer %d: expected %s, got %s", v.line+1, v.want, lines[v.line])
+		}
 	}
 }
