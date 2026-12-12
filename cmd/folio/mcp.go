@@ -256,7 +256,7 @@ func handleMCP(line []byte, tools []mcpTool) *mcpMessage {
 		resp.Result = map[string]any{
 			"protocolVersion": version,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "folio", "version": Version},
+			"serverInfo":      map[string]any{"name": "folio", "version": buildVersion()},
 			"instructions":    mcpInstructions,
 		}
 	case "ping":

@@ -412,14 +412,7 @@ func report(err error) int {
 const exitNotFound = 3
 
 func init() {
-	if len(CommitSHA) >= 7 {
-		vt := rootCmd.VersionTemplate()
-		rootCmd.SetVersionTemplate(vt[:len(vt)-1] + " (" + CommitSHA[0:7] + ")\n")
-	}
-	if Version == "" {
-		Version = "unknown (built from source)"
-	}
-	rootCmd.Version = Version
+	rootCmd.Version = buildVersion()
 	rootCmd.InitDefaultCompletionCmd()
 
 	// The flags that select a theme, a part of the document, and the form

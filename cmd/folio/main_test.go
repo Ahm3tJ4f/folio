@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
@@ -457,6 +458,30 @@ func TestMCP(t *testing.T) {
 	} {
 		if !strings.Contains(lines[v.line], v.want) {
 			t.Errorf("answer %d: expected %s, got %s", v.line+1, v.want, lines[v.line])
+		}
+	}
+}
+
+// TestVersion checks the version that a binary reports: a release, a
+// build of a commit, and a build with changes that are not committed.
+func TestVersion(t *testing.T) {
+	vcs := func(revision, time, modified string) []debug.BuildSetting {
+		return []debug.BuildSetting{{Key: "vcs.revision", Value: revision}, {Key: "vcs.time", Value: time}, {Key: "vcs.modified", Value: modified}}
+	}
+	for _, v := range []struct {
+		main     string
+		settings []debug.BuildSetting
+		want     string
+	}{
+		{"v1.2.3", nil, "1.2.3"},
+		{"v0.0.0-20261213122108-d963597926f6", vcs("d963597926f62d3c", "2026-12-13T12:21:08Z", "false"), "dev-d963597 (2026-12-13)"},
+		{"v0.0.0-20261213122108-d963597926f6+dirty", vcs("d963597926f62d3c", "2026-12-13T12:21:08Z", "true"), "dev-d963597-dirty (2026-12-13)"},
+		{"v0.0.0-20261213122108-d963597926f6", nil, "dev-d963597 (2026-12-13)"},
+		{"(devel)", nil, "dev"},
+	} {
+		info := &debug.BuildInfo{Main: debug.Module{Version: v.main}, Settings: v.settings}
+		if got := versionOf(info); got != v.want {
+			t.Errorf("%s: expected %q, got %q", v.main, v.want, got)
 		}
 	}
 }
