@@ -331,27 +331,32 @@ func printPage(src *source, doc *folio.Document, tty bool) error {
 }
 
 // runPager shows the document in the pager until the user quits.
+//
+// The pager is a viewer too: if no other viewer has its name, programs
+// such as coding agents can show documents in it with "folio show".
 func runPager(src *source) error {
-	opts := []folio.Option{
+	return runViewer(tui.Config{
+		Path:   src.path,
+		Title:  src.name,
+		Viewer: viewerName(),
+		Select: selectPart,
+	}, src.content)
+}
+
+// runViewer runs the pager with the configuration, completed with the
+// settings, until the user quits.
+func runViewer(c tui.Config, content []byte) error {
+	c.Theme = cfg.themeName(systemTheme)
+	c.DarkTheme, c.LightTheme = cfg.DarkTheme, cfg.LightTheme
+	c.MaxWidth = cfg.Width
+	c.EnableMouse = cfg.Mouse
+	c.LoadTheme = loadTheme
+	c.Options = []folio.Option{
 		folio.WithColorProfile(colorProfile()),
 		folio.WithLinks(cfg.Links),
 	}
-	whole := flags.section == "" && flags.lines == ""
-	if src.name != "" && whole {
-		opts = append(opts, folio.WithTitle(src.name))
-	}
 
-	prog, cleanup, err := tui.NewProgram(tui.Config{
-		Path:        src.path,
-		Theme:       cfg.themeName(systemTheme),
-		DarkTheme:   cfg.DarkTheme,
-		LightTheme:  cfg.LightTheme,
-		MaxWidth:    cfg.Width,
-		EnableMouse: cfg.Mouse,
-		Options:     opts,
-		LoadTheme:   loadTheme,
-		Select:      selectPart,
-	}, src.content)
+	prog, cleanup, err := tui.NewProgram(c, content)
 	if err != nil {
 		return err //nolint:wrapcheck
 	}
@@ -435,7 +440,7 @@ func init() {
 	f.BoolVar(&flags.paper, "paper", false, "print the page on the paper color of the theme")
 
 	registerCompletions()
-	rootCmd.AddCommand(themesCmd(), outlineCmd(), infoCmd(), linksCmd(), codeCmd(), grepCmd(), configCmd(), agentsCmd())
+	rootCmd.AddCommand(showCmd(), viewerCmd(), themesCmd(), outlineCmd(), infoCmd(), linksCmd(), codeCmd(), grepCmd(), configCmd(), agentsCmd())
 }
 
 // registerCompletions tells the shell what the values of the flags can be.
