@@ -3,6 +3,7 @@ package tui
 
 import (
 	"fmt"
+	"net"
 	"strings"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/log/v2"
 	"github.com/ahm3tj4f/folio"
+	"github.com/ahm3tj4f/folio/internal/remote"
 	"github.com/fsnotify/fsnotify"
 )
 
@@ -20,21 +22,59 @@ const statusMessageTimeout = time.Second * 3 // how long to show status messages
 // pager, and a function to call after the program has run, which stops
 // watching the file. It returns an error if the theme of the configuration
 // cannot be used.
+//
+// A nil content starts the pager with no document: it waits for the
+// documents that programs send to the viewer.
 func NewProgram(cfg Config, content []byte) (*tea.Program, func(), error) {
-	log.Debug("Starting folio", "path", cfg.Path, "theme", cfg.Theme)
+	log.Debug("Starting folio", "path", cfg.Path, "theme", cfg.Theme, "viewer", cfg.Viewer)
+
+	var listener net.Listener
+	if cfg.Viewer != "" {
+		var err error
+		if listener, err = remote.Listen(cfg.Viewer); err != nil {
+			if cfg.MustListen {
+				return nil, nil, err //nolint:wrapcheck // the error names the viewer
+			}
+			log.Info("the pager does not listen", "error", err)
+		}
+	}
 
 	m, err := newModel(cfg, content, nil)
 	if err != nil {
+		if listener != nil {
+			_ = listener.Close()
+		}
 		return nil, nil, err
 	}
 	m.watcher = newWatcher(cfg.Path)
+	prog := tea.NewProgram(m)
+	if listener != nil {
+		go remote.Serve(listener, func(req remote.Request) remote.Response {
+			reply := make(chan remote.Response, 1)
+			prog.Send(remoteMsg{req: req, reply: reply})
+			select {
+			case resp := <-reply:
+				return resp
+			case <-time.After(remoteTimeout):
+				return remote.Response{Error: "the viewer did not answer"}
+			}
+		})
+	}
+
 	cleanup := func() {
 		if m.watcher != nil {
 			_ = m.watcher.Close()
 		}
+		if listener != nil {
+			_ = listener.Close()
+		}
 	}
-	return tea.NewProgram(m), cleanup, nil
+	return prog, cleanup, nil
 }
+
+// remoteTimeout is how long a program that controls the viewer waits for
+// an answer.
+const remoteTimeout = 5 * time.Second
 
 // state is what the pager is doing.
 type state int
@@ -44,6 +84,7 @@ const (
 	stateSearch               // typing a search
 	stateOutline              // choosing a heading to go to
 	stateThemes               // choosing a theme
+	stateDocs                 // choosing a document
 )
 
 // String returns the state in words, for the log.
@@ -53,6 +94,7 @@ func (s state) String() string {
 		stateSearch:  "typing a search",
 		stateOutline: "choosing a heading",
 		stateThemes:  "choosing a theme",
+		stateDocs:    "choosing a document",
 	}[s]
 }
 
@@ -76,17 +118,20 @@ type model struct {
 	renderer *folio.Renderer // sets the page in the theme and for the width of the screen
 	theme    string          // the name of the theme
 	styles   styles
-	content  []byte          // the markdown of the document
+	docs     []*entry        // the documents
+	cur      int             // the document that the reader sees, or -1
+	nextID   int             // counts the documents that came without a name
 	doc      *folio.Document // the part of the document that the page shows
 	page     *folio.Page     // the document, set for the width of the screen
 	viewport viewport.Model
 	watcher  *fsnotify.Watcher // reports changes to the file, if any
 
-	state    state
-	showHelp bool
-	width    int // the width of the screen
-	height   int // the height of the screen
-	gotoLine int // the line of the source to show when the first page is set
+	state      state
+	showHelp   bool
+	width      int // the width of the screen
+	height     int // the height of the screen
+	gotoLine   int // the line of the source to show when the next page is set
+	gotoOffset int // how far into the lines of that line the view starts
 
 	input   textinput.Model // the search bar, and the filter of a list
 	query   string          // the text that the page is searched for
@@ -100,6 +145,7 @@ type model struct {
 	headings    []folio.Heading   // the headings in the list of the outline
 	themes      []folio.ThemeInfo // the themes in the list of themes
 	themeBefore string            // the theme in use when the list of themes opened
+	docsBefore  int               // the document in view when the list of documents opened
 
 	statusMessage statusMessage
 	statusID      int // counts status messages, so only the last one times out
@@ -127,13 +173,21 @@ func newModel(cfg Config, content []byte, watcher *fsnotify.Watcher) (model, err
 		cfg:      cfg,
 		renderer: renderer,
 		theme:    cfg.Theme,
-		content:  content,
+		cur:      -1,
 		page:     &folio.Page{},
 		viewport: vp,
 		watcher:  watcher,
 		input:    textinput.New(),
 		current:  -1,
 		gotoLine: cfg.Line,
+	}
+	if content != nil {
+		id := folio.ThemeID(cfg.Title)
+		if id == "" {
+			id = "document"
+		}
+		m.docs = []*entry{{id: id, title: cfg.Title, path: cfg.Path, content: content, part: true, line: 1}}
+		m.cur = 0
 	}
 	m.setStyles()
 	m.parse()
@@ -162,7 +216,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch m.state {
 		case stateSearch:
 			return m.updateSearch(msg)
-		case stateOutline, stateThemes:
+		case stateOutline, stateThemes, stateDocs:
 			return m.updatePicker(msg)
 		case stateBrowse:
 			return m.updateBrowse(msg)
@@ -183,6 +237,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.id == m.statusID {
 			m.statusMessage = statusMessage{}
 		}
+
+	case remoteMsg:
+		resp, cmd := m.handleRemote(msg.req)
+		msg.reply <- resp
+		cmds = append(cmds, cmd)
 
 	case tea.MouseClickMsg:
 		m.mouseDown(msg.Mouse())
@@ -217,7 +276,7 @@ func (m model) View() tea.View {
 	m.paintSelection(rows)
 	parts := []string{strings.Join(rows, "\n")}
 	switch {
-	case m.state == stateOutline || m.state == stateThemes:
+	case m.picking():
 		parts = append(parts, m.pickerView())
 	case m.showHelp:
 		parts = append(parts, m.helpView())
@@ -232,6 +291,11 @@ func (m model) View() tea.View {
 		v.MouseMode = tea.MouseModeCellMotion
 	}
 	return v
+}
+
+// picking reports whether a list is open.
+func (m model) picking() bool {
+	return m.state == stateOutline || m.state == stateThemes || m.state == stateDocs
 }
 
 // showStatusMessage shows a message in the status bar for a few seconds.

@@ -38,6 +38,8 @@ var helpColumns = [][][2]string{
 		{"[/]", "prev/next heading"},
 		{"t", "dark/light theme"},
 		{"T", "choose a theme"},
+		{"tab", "next document"},
+		{"D", "documents"},
 		{"esc", "clear"},
 	},
 	{
@@ -95,11 +97,26 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.gotoHeading(-1)
 
 	case "e":
-		if m.cfg.Path == "" {
-			cmd = m.showStatusMessage(statusMessage{"stdin cannot be edited", true})
+		if e := m.entry(); e == nil || e.path == "" {
+			cmd = m.showStatusMessage(statusMessage{"the document has no file to edit", true})
 		} else {
 			// Open the file at the line that is at the top of the screen.
-			cmd = openEditor(m.cfg.Path, m.page.SourceLine(m.viewport.YOffset()))
+			cmd = openEditor(e.path, m.page.SourceLine(m.viewport.YOffset()))
+		}
+
+	case "tab":
+		cmd = m.cycle(1)
+
+	case "shift+tab":
+		cmd = m.cycle(-1)
+
+	case "D":
+		cmd = m.openDocs()
+
+	case "x":
+		if e := m.entry(); e != nil && e.path == "" && m.cfg.Viewer != "" {
+			title := e.title
+			cmd = tea.Batch(m.closeEntry(m.cur), m.showStatusMessage(statusMessage{"closed: " + title, false}))
 		}
 
 	case "c":
@@ -205,7 +222,7 @@ func (m *model) inputChanged() tea.Cmd {
 	switch m.state {
 	case stateSearch:
 		m.findQuery()
-	case stateOutline, stateThemes:
+	case stateOutline, stateThemes, stateDocs:
 		if m.input.Value() != m.picker.query {
 			m.picker.filter(m.input.Value())
 			return m.pickerMoved()
@@ -247,7 +264,7 @@ func (m *model) setInputWidth() {
 func (m *model) setViewportHeight() {
 	height := m.height - statusBarHeight
 	switch {
-	case m.state == stateOutline || m.state == stateThemes:
+	case m.picking():
 		height -= lipgloss.Height(m.pickerView())
 	case m.showHelp:
 		height -= lipgloss.Height(m.helpView())
@@ -278,8 +295,13 @@ func (m *model) setStyles() {
 // parse reads the markdown again. It keeps the part of the document that
 // the configuration selects.
 func (m *model) parse() {
-	m.doc = m.renderer.Parse(m.content)
-	if m.cfg.Select == nil {
+	e := m.entry()
+	if e == nil {
+		m.doc = m.renderer.Parse([]byte(welcome))
+		return
+	}
+	m.doc = m.renderer.Parse(e.content)
+	if m.cfg.Select == nil || !e.part {
 		return
 	}
 	part, err := m.cfg.Select(m.doc)
@@ -301,15 +323,19 @@ func (m *model) renderPage() tea.Cmd {
 	line := m.page.SourceLine(top)
 	offset := top - m.page.LineOf(line)
 	if m.gotoLine > 0 && m.width > 0 {
-		line, offset, m.gotoLine = m.gotoLine, 0, 0
+		line, offset, m.gotoLine, m.gotoOffset = m.gotoLine, m.gotoOffset, 0, 0
 	}
 	// A search or a list goes back to where it started when it is given
 	// up. Keep that place on the new page too.
 	originLine := m.page.SourceLine(m.origin)
 	originOffset := m.origin - m.page.LineOf(originLine)
 
+	title := ""
+	if e := m.entry(); e != nil {
+		title = e.title
+	}
 	page := &folio.Page{Width: m.measure()}
-	renderer, err := m.renderer.With(folio.WithWidth(m.measure()))
+	renderer, err := m.renderer.With(folio.WithWidth(m.measure()), folio.WithTitle(title))
 	if err == nil {
 		m.renderer = renderer
 		if p, renderErr := renderer.RenderDocument(m.doc); p != nil {
@@ -334,17 +360,31 @@ func (m *model) renderPage() tea.Cmd {
 	return nil
 }
 
-// reload reads the file again and shows what it says now.
+// reload reads the file of the document again and shows what it says
+// now. It is the file that the pager watches, if the reader sees another
+// document.
 func (m *model) reload() tea.Cmd {
-	if m.cfg.Path == "" {
+	i := m.cur
+	if e := m.entry(); e == nil || e.path == "" {
+		i = -1
+		for j, d := range m.docs {
+			if d.path != "" && d.path == m.cfg.Path {
+				i = j
+			}
+		}
+	}
+	if i < 0 {
 		return nil
 	}
 
-	content, err := os.ReadFile(m.cfg.Path)
+	content, err := os.ReadFile(m.docs[i].path)
 	if err != nil {
 		return m.showError("unable to read the file", err)
 	}
-	m.content = content
+	m.docs[i].content = content
+	if i != m.cur {
+		return nil
+	}
 	m.parse()
 	return m.renderPage()
 }
@@ -498,6 +538,8 @@ func (m *model) pickerMoved() tea.Cmd {
 		m.viewport.SetYOffset(m.headingOffset(m.headings[i]))
 	case stateThemes:
 		return m.setTheme(m.themes[i].ID)
+	case stateDocs:
+		return m.switchTo(i)
 	case stateBrowse, stateSearch:
 	}
 	return nil
@@ -524,6 +566,8 @@ func (m *model) closePicker(accept bool) tea.Cmd {
 		cmd = m.showStatusMessage(statusMessage{"theme: " + m.theme, false})
 	case state == stateThemes:
 		cmd = m.setTheme(m.themeBefore)
+	case state == stateDocs && !accept:
+		cmd = m.switchTo(m.docsBefore)
 	}
 	m.current = nearestMatch(m.matches, m.viewport.YOffset())
 	return cmd
@@ -627,7 +671,7 @@ func (m model) statusBarView() string {
 	switch {
 	case m.state == stateSearch:
 		left = m.input.View()
-	case m.state == stateOutline || m.state == stateThemes:
+	case m.picking():
 		left = m.input.View()
 		count := fmt.Sprintf("%d/%d", min(m.picker.cursor+1, len(m.picker.shown)), len(m.picker.shown))
 		right = m.renderer.Styled(count, pager.Position)
@@ -637,6 +681,8 @@ func (m model) statusBarView() string {
 		left = m.renderer.Styled(m.statusMessage.message, pager.Status)
 	case m.query != "":
 		left = m.renderer.Styled(m.searchSummary(), pager.Status)
+	case len(m.docs) > 1:
+		left = m.renderer.Styled(fmt.Sprintf("%d/%d  %s", m.cur+1, len(m.docs), printable(m.entry().name())), pager.Status)
 	}
 	if m.state == stateBrowse {
 		right = m.renderer.Styled(fmt.Sprintf("%3.f%%", m.viewport.ScrollPercent()*100), pager.Position)

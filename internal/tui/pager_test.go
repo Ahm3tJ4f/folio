@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/ahm3tj4f/folio"
+	"github.com/ahm3tj4f/folio/internal/remote"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -155,6 +156,8 @@ func keys(names ...string) []tea.Msg {
 			msgs[i] = tea.KeyPressMsg{Code: tea.KeyEscape}
 		case "down":
 			msgs[i] = tea.KeyPressMsg{Code: tea.KeyDown}
+		case "tab":
+			msgs[i] = tea.KeyPressMsg{Code: tea.KeyTab}
 		case "space":
 			msgs[i] = tea.KeyPressMsg{Code: tea.KeySpace, Text: " "}
 		default:
@@ -221,5 +224,89 @@ func TestSelection(t *testing.T) {
 	)
 	if m.sel != nil {
 		t.Errorf("expected a click to clear the selection, got %+v", m.sel)
+	}
+}
+
+// TestRemote checks the requests that programs send to a viewer: show
+// documents, change them, add to them, move the view, and close them.
+func TestRemote(t *testing.T) {
+	m, err := newModel(Config{
+		Theme: folio.DefaultDarkTheme, MaxWidth: 78, Viewer: "test",
+		Options: []folio.Option{folio.WithColorProfile(folio.TrueColor)},
+	}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+	if !strings.Contains(ansi.Strip(m.viewport.View()), "Waiting for a document") {
+		t.Fatal("expected the welcome page")
+	}
+
+	send := func(req remote.Request) remote.Response {
+		t.Helper()
+		reply := make(chan remote.Response, 1)
+		m = update(t, m, remoteMsg{req: req, reply: reply})
+		return <-reply
+	}
+
+	var long strings.Builder
+	long.WriteString("# Design notes\n\n")
+	for i := range 30 {
+		fmt.Fprintf(&long, "## Part %d\n\nText of part %d.\n\n", i+1, i+1)
+	}
+	resp := send(remote.Request{Cmd: remote.CmdShow, Markdown: long.String()})
+	if !resp.OK || resp.ID != "design-notes" || m.entry().title != "Design notes" {
+		t.Fatalf("expected the document design-notes, got %+v", resp)
+	}
+
+	resp = send(remote.Request{Cmd: remote.CmdShow, Title: "Plan", Markdown: "# Plan\n\nStep one.\n"})
+	if resp.ID != "plan" || m.cur != 1 || len(resp.Status.Documents) != 2 {
+		t.Fatalf("expected a second document in view, got %+v", resp)
+	}
+
+	// A document in the background does not take the view.
+	resp = send(remote.Request{Cmd: remote.CmdShow, ID: "log", Markdown: "Started.\n", Background: true})
+	if m.cur != 1 || resp.ID != "log" {
+		t.Errorf("expected the view to stay on the plan, got document %d", m.cur)
+	}
+
+	// Text that is added shows at once, and a reader at the bottom
+	// follows it.
+	send(remote.Request{Cmd: remote.CmdShow, ID: "plan", Markdown: "\nStep two.\n", Append: true})
+	if !strings.Contains(string(m.entry().content), "Step one.\n\nStep two.") {
+		t.Errorf("expected the text to be added, got %q", m.entry().content)
+	}
+
+	// Go to a section of the first document.
+	resp = send(remote.Request{Cmd: remote.CmdGoto, ID: "design-notes", Section: "part 20"})
+	if !resp.OK || resp.Status.View.ID != "design-notes" || resp.Status.View.Slug != "part-20" {
+		t.Errorf("expected the view at part 20, got %+v, %+v", resp, resp.Status.View)
+	}
+	resp = send(remote.Request{Cmd: remote.CmdGoto, Section: "nothing like this"})
+	if resp.OK || !strings.Contains(resp.Error, "section not found") {
+		t.Errorf("expected an error for a missing section, got %+v", resp)
+	}
+
+	// The place in a document is kept while the reader reads another one.
+	m = update(t, m, keys("tab")...)
+	m = update(t, m, keys("tab", "tab")...)
+	if got := m.status().View.Slug; m.cur != 0 || got != "part-20" {
+		t.Errorf("expected to be back at part 20 of the first document, got %d, %q", m.cur, got)
+	}
+
+	resp = send(remote.Request{Cmd: remote.CmdTheme, Theme: "gruvbox-light"})
+	if !resp.OK || m.theme != "gruvbox-light" {
+		t.Errorf("expected the theme to change, got %+v", resp)
+	}
+	if resp := send(remote.Request{Cmd: remote.CmdTheme, Theme: "no-such-theme"}); resp.OK {
+		t.Error("expected an error for a missing theme")
+	}
+
+	resp = send(remote.Request{Cmd: remote.CmdClose, ID: "plan"})
+	if !resp.OK || len(resp.Status.Documents) != 2 || m.entry().id != "design-notes" {
+		t.Errorf("expected the plan to be closed, got %+v", resp.Status.Documents)
+	}
+	if resp := send(remote.Request{Cmd: "dance"}); resp.OK || !strings.Contains(resp.Error, "unknown command") {
+		t.Errorf("expected an error for an unknown command, got %+v", resp)
 	}
 }

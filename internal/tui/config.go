@@ -8,6 +8,18 @@ type Config struct {
 	// document comes from stdin.
 	Path string
 
+	// Title is the title of the document, such as the name of its file.
+	Title string
+
+	// Viewer is the name of the viewer. If it is set, programs, such as
+	// coding agents, can control the pager through the socket of the
+	// viewer: see the package remote.
+	Viewer string
+
+	// MustListen makes NewProgram fail if it cannot listen on the socket
+	// of the viewer. Without it, the pager works without the socket.
+	MustListen bool
+
 	// Theme is the name of the theme that the pager starts with.
 	Theme string
 
