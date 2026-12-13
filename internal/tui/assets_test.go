@@ -136,6 +136,7 @@ func TestAssets(t *testing.T) {
 	t.Run("reading", assetReading)
 	t.Run("picker", assetPicker)
 	t.Run("agents", assetAgents)
+	t.Run("style", assetStyle)
 	t.Run("gallery", assetGallery)
 }
 
@@ -386,6 +387,95 @@ func assetAgents(t *testing.T) {
 	write(t, "agents.svg", termsvg.Picture{
 		Title:    "agent  ·  folio viewer",
 		Label:    "An agent shows a plan in the folio viewer, adds results to it, and reads the line that the user selected",
+		Frames:   s.frames,
+		FontSize: 12,
+	})
+}
+
+// say writes what the user asks the agent, in the shell. The words wrap
+// below the first word.
+func (s *split) say(text, note string) {
+	if n := len(s.sh.lines); n > 0 && len(s.sh.lines[n-1]) == 1 && s.sh.lines[n-1][0].text == "❯ " {
+		s.sh.lines = s.sh.lines[:n-1] // the empty prompt
+	}
+	if len(s.sh.lines) > 0 {
+		s.sh.add()
+	}
+
+	const lead = "you  "
+	var lines []string
+	line := ""
+	for _, word := range strings.Fields(text) {
+		switch {
+		case line == "":
+			line = word
+		case len([]rune(lead+line+" "+word)) > s.sh.w:
+			lines = append(lines, line)
+			line = word
+		default:
+			line += " " + word
+		}
+	}
+	lines = append(lines, line)
+
+	you := termsvg.Style{Fg: s.r.color("strong"), Bold: true}
+	words := termsvg.Style{Fg: s.r.color("text"), Italic: true}
+	for i, l := range lines {
+		head := lead
+		if i > 0 {
+			head = strings.Repeat(" ", len(lead))
+		}
+		s.sh.add(shellRun{head, you}, shellRun{l, words})
+	}
+	s.sh.add(shellRun{"❯ ", s.prompt})
+	s.shot(2200*time.Millisecond, note)
+}
+
+// assetStyle shows an agent that changes the look of folio for the user,
+// and the viewer that shows each change at once.
+func assetStyle(t *testing.T) {
+	const left, right, h = 44, 66, 26
+	r := newRecorder(t, asset(t, "plan.md"), "plan.md", right, h)
+	// The pager reads the style as it reads the config file: through its
+	// settings, when they change.
+	style := "{}"
+	r.m.cfg.Reload = func() (Settings, error) { return Settings{Theme: assetTheme}, nil }
+	r.m.cfg.LoadTheme = func(name string) (*folio.Theme, error) {
+		theme, err := folio.LookupTheme(name)
+		if err != nil {
+			return nil, err
+		}
+		return theme.Patch([]byte(style))
+	}
+	r.ask(remote.Request{Cmd: remote.CmdGoto, Section: "risks"})
+	s := newSplit(r, left)
+	set := func(cmd, patch, note string) {
+		s.command(cmd, note)
+		s.shot(500*time.Millisecond, note)
+		style = patch
+		r.send(settingsChangedMsg{})
+		s.shot(3200*time.Millisecond, note)
+	}
+
+	s.shot(1400*time.Millisecond, "")
+	s.say("make the section headings blue and in capitals, and round the tables", "you say what you like")
+	set("folio style set h2.color=blue h2.uppercase=true table.border=rounded",
+		`{"h2": {"color": "blue", "uppercase": true}, "table": {"border": "rounded"}}`,
+		"the agent sets it, and the page follows")
+
+	s.say("mark them with §, and give the tasks real boxes", "you say what you like")
+	set(`folio style set "h2.prefix=§ " list.task_todo=☐ list.task_done=☑`,
+		`{"h2": {"color": "blue", "uppercase": true, "prefix": "§ "}, "table": {"border": "rounded"}, "list": {"task_todo": "☐", "task_done": "☑"}}`,
+		"your style stays in every theme")
+
+	s.say("and green marks instead of orange", "you say what you like")
+	set("folio style set palette.accent=green",
+		`{"palette": {"accent": "green"}, "h2": {"color": "blue", "uppercase": true, "prefix": "§ "}, "table": {"border": "rounded"}, "list": {"task_todo": "☐", "task_done": "☑"}}`,
+		"folio checks each change before it saves it")
+
+	write(t, "style.svg", termsvg.Picture{
+		Title:    "agent  ·  folio viewer",
+		Label:    "You tell an agent how you like your documents, and folio shows each change at once",
 		Frames:   s.frames,
 		FontSize: 12,
 	})
