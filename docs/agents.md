@@ -3,7 +3,7 @@
 Folio is made to be controlled by coding agents, such as Claude Code. The
 agent does the work with the command line. The user reads in the viewer.
 
-Folio helps an agent in two ways:
+Folio helps an agent in three ways:
 
 - **It shows documents to the user.** An agent writes a plan, a report, or
   a long explanation as markdown, and folio shows it in a viewer in the
@@ -13,6 +13,10 @@ Folio helps an agent in two ways:
 - **It reads documents for the agent.** A long markdown file uses much of
   the context of an agent. Folio gives the structure of a file first, and
   then only the part that the agent needs.
+- **It lets the agent change how folio looks.** The user says what they
+  like, such as "orange headings and rounded tables", and the agent sets it.
+  Folio checks each change, saves it in the settings of the user, and shows
+  it at once.
 
 ## Tell the agent about folio
 
@@ -129,9 +133,74 @@ Protocol:
 | `show_document`  | Show a document, change it, or add to it.                   |
 | `viewer_status`  | Tell what the user reads and selects.                       |
 | `goto`           | Scroll to a section or a line.                              |
-| `set_theme`      | Change the theme.                                           |
+| `set_theme`      | Change the theme. With `save`, keep it in the settings.     |
 | `list_themes`    | List the themes.                                            |
 | `close_document` | Take a document out of the viewer.                          |
+| `get_style`      | Read the style of the user, and the themes of the settings. |
+| `set_style`      | Change the style with a JSON merge patch.                   |
+| `reset_style`    | Remove keys from the style, or the whole style.             |
+| `style_reference`| Read every key of a theme file.                             |
+| `save_theme`     | Save a theme of the user's own, and use it.                 |
+
+## Change how folio looks
+
+Each user likes a different page. Folio lets an agent make the page
+personal, with the words of the user. For example, the user says "make the
+section headings orange, with a line below, and use arrows as bullets".
+The agent runs:
+
+```sh
+folio style set h2.color=orange h2.rule=below 'list.bullets=["▸","–"]'
+```
+
+### The style
+
+The style is a part of a theme that folio lays over every theme. It is in
+the config file of the user, below the key `style`. It has the keys of a
+theme file, so it can change any part of the page:
+
+| To change                       | Keys                                                      |
+| ------------------------------- | --------------------------------------------------------- |
+| The colors of all elements      | `palette.accent`, `palette.text`, `palette.muted`, ...    |
+| Headings                        | `heading`, `h1` to `h6`: `color`, `prefix`, `uppercase`, `align`, `rule` |
+| Lists and tasks                 | `list.bullets`, `list.indent`, `list.task_done`, `list.task_todo` |
+| Quotes and alerts               | `blockquote.bar`, `blockquote.italic`, `alerts.note.icon`, ... |
+| Tables                          | `table.border`, `table.header`, `table.expand`            |
+| Code                            | `code_block.line_numbers`, `code_block.wrap`, `code`, `syntax.keyword` |
+| Links, rules, and the pager     | `link`, `link_url`, `rule.glyph`, `pager.match`, ...      |
+
+`folio themes reference` prints every key, with the values that it takes.
+
+| Command                                   | Result                                            |
+| ----------------------------------------- | ------------------------------------------------- |
+| `folio style`                             | Print the style as JSON.                          |
+| `folio style set KEY=VALUE...`            | Change keys. A value is JSON if it can be, or text. |
+| `folio style set '{"h2": {...}}'`         | Change keys with a JSON merge patch. `-` reads stdin. |
+| `folio style reset KEY...`                | Remove keys. Without a key, remove the whole style. |
+| `folio style set ... --sample`            | Also show a sample document in the viewer.        |
+| `folio config set KEY VALUE`              | Change `theme`, `dark_theme`, `light_theme`, `width`, `mouse`, or `links`. |
+| `folio themes new NAME --from THEME`      | Start a theme of the user's own.                  |
+| `folio themes check`                      | Find problems in the themes of the user and in the style. |
+
+### Safe changes
+
+Folio checks a change with each theme of the settings before it saves it.
+If a key or a value is wrong, folio saves nothing. The error tells which
+key is wrong, and the key that is most like it:
+
+```text
+$ folio style set h2.colr=orange
+folio: unable to use the style: h2.colr: unknown key. Did you mean "color"?
+```
+
+Folio keeps the rest of the config file as it is, with its comments.
+
+### At once
+
+The pager and the viewer watch the config file and the themes directory. A
+change shows on the page that is open, at the same place in the document.
+Thus, the user and the agent can work on the look together: the user says
+what to change, and sees it while the agent changes it.
 
 ## Read documents
 

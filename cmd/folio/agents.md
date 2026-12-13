@@ -29,6 +29,36 @@ EOF
 - `--background` adds a document without taking the view from the
   document that the user reads.
 
+## Change how folio looks for the user
+
+The user can ask you to change how folio shows documents, for example
+"orange headings", "rounded tables", or "make it look like my editor". Do
+not edit the config file yourself. Use these commands:
+
+```sh
+folio style                                    # the style of the user, as JSON
+folio themes reference                         # every key: its values, and what it does
+folio style set h2.color=orange h2.rule=below  # change keys
+folio style set table.border=rounded 'list.bullets=["▸","–"]'
+folio style reset h2.rule                      # remove keys
+folio config set theme tokyo-night             # the theme
+folio config set width 90                      # the widest column of text
+```
+
+- The style is a part of a theme that folio lays over every theme. It stays
+  when the user changes the theme. It has the keys of a theme file.
+- Folio checks each change before it saves it. If a key or a value is
+  wrong, nothing is saved, and the error names the key and the key that is
+  most like it.
+- A pager or a viewer that is open shows each change at once. Add
+  `--sample` to show a sample document with an element of each kind.
+- A color is a name of the palette, such as `accent`, `muted`, or `red`, or
+  a hex color, such as `#E0AF68`. Set `palette.accent` to change the color
+  of all headings and markers at one time.
+- For a whole new look, run `folio themes new NAME --from THEME`, edit the
+  file that it prints, check it with `folio themes check`, and use it with
+  `folio config set theme NAME`.
+
 ## Read markdown with folio
 
 When the output of `folio` is not a terminal, it prints plain text, and it
