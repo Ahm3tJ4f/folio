@@ -17,7 +17,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: outline FILE [SECTION]")
 		os.Exit(2)
 	}
-	source, err := os.ReadFile(os.Args[1])
+	source, err := os.ReadFile(os.Args[1]) //nolint:gosec // the user names the file
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
