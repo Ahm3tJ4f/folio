@@ -31,11 +31,20 @@ type Cell struct {
 	Style Style
 }
 
-// A Screen is a grid of cells with a paper and an ink color.
+// A Screen is a grid of cells with a paper and an ink color. Boxes are
+// rounded rectangles under the text.
 type Screen struct {
 	Width, Height int
 	Paper, Ink    string
 	Cells         [][]Cell
+	Boxes         []Box
+}
+
+// A Box is a rounded rectangle over the cells from X, Y, W cells wide and
+// H cells high. Fill and Stroke are colors, or empty for none.
+type Box struct {
+	X, Y, W, H   int
+	Fill, Stroke string
 }
 
 // Blank returns an empty screen.
@@ -125,6 +134,7 @@ func (s *Screen) Write(x, y int, text string, st Style) int {
 // Clone returns a copy of the screen.
 func (s *Screen) Clone() *Screen {
 	c := *s
+	c.Boxes = slices.Clone(s.Boxes)
 	c.Cells = make([][]Cell, len(s.Cells))
 	for y, row := range s.Cells {
 		c.Cells[y] = slices.Clone(row)
@@ -142,12 +152,14 @@ type Frame struct {
 	Caption  string
 }
 
-// A Picture is a window with a title that shows one or more frames.
+// A Picture is a window with a title that shows one or more frames. A
+// bare picture has no title bar.
 type Picture struct {
 	Title    string
 	Label    string // the text for screen readers
 	Frames   []Frame
 	FontSize float64 // the default is 13
+	Bare     bool
 }
 
 // The measures of a picture, in units of the font size.
@@ -177,12 +189,16 @@ func (p Picture) WriteSVG(w io.Writer) error {
 	// gaps between them.
 	cw, lh := fs*cellWidth, math.Round(fs*lineHeight)
 	width := 2*fs*padX + float64(first.Width)*cw
-	height := fs*titleBar + float64(first.Height)*lh + fs*padBottom
+	bar := fs * titleBar
+	if p.Bare {
+		bar = fs * padBottom
+	}
+	height := bar + float64(first.Height)*lh + fs*padBottom
 	if captions {
 		height += fs * captionBar
 	}
 
-	d := &drawing{fs: fs, cw: cw, lh: lh, width: width, height: height, title: p.Title, classes: map[string]string{}}
+	d := &drawing{fs: fs, cw: cw, lh: lh, width: width, height: height, top: bar, bare: p.Bare, title: p.Title, classes: map[string]string{}}
 	frames := merge(p.Frames)
 	groups := make([]string, len(frames))
 	for i, f := range frames {
@@ -263,7 +279,7 @@ func merge(frames []Frame) []Frame {
 
 // same reports whether two screens look the same.
 func same(a, b *Screen) bool {
-	if a.Width != b.Width || a.Height != b.Height || a.Paper != b.Paper || a.Ink != b.Ink {
+	if a.Width != b.Width || a.Height != b.Height || a.Paper != b.Paper || a.Ink != b.Ink || !slices.Equal(a.Boxes, b.Boxes) {
 		return false
 	}
 	for y := range a.Cells {
@@ -278,6 +294,8 @@ func same(a, b *Screen) bool {
 type drawing struct {
 	fs, cw, lh    float64
 	width, height float64
+	top           float64 // the top of the screen
+	bare          bool    // no title bar
 	title         string
 	classes       map[string]string // CSS declarations -> class name
 }
@@ -297,21 +315,54 @@ func (d *drawing) class(decl string) string {
 func (d *drawing) frame(f Frame, captions bool) string {
 	s := f.Screen
 	var b strings.Builder
-	top := d.fs * titleBar
+	top := d.top
 	left := d.fs * padX
 
 	// The window, the title bar, and its three buttons.
 	fmt.Fprintf(&b, `<rect width="%s" height="%s" rx="10" fill="%s"/>`, num(d.width), num(d.height), s.Paper)
-	line := mix(s.Ink, s.Paper, 0.12)
-	fmt.Fprintf(&b, `<rect y="%s" width="%s" height="1" fill="%s"/>`, num(top-d.fs*0.5), num(d.width), line)
-	for i, c := range []string{"#ff5f57", "#febc2e", "#28c840"} {
-		fmt.Fprintf(&b, `<circle cx="%s" cy="%s" r="%s" fill="%s"/>`, num(left+d.fs*0.5+float64(i)*d.fs*1.5), num(top/2-d.fs*0.25), num(d.fs*0.45), c)
-	}
-	if d.title != "" {
-		fmt.Fprintf(&b, `<text x="%s" y="%s" text-anchor="middle" class="%s">%s</text>`,
-			num(d.width/2), num(top/2+d.fs*0.1), d.class(fmt.Sprintf("fill:%s;font-size:%spx", mix(s.Ink, s.Paper, 0.55), num(d.fs*0.92))), escape(d.title))
+	if !d.bare {
+		d.titleBar(&b, s)
 	}
 
+	// The boxes, under the cells.
+	for _, box := range s.Boxes {
+		fill, stroke := cmp.Or(box.Fill, "none"), ""
+		if box.Stroke != "" {
+			stroke = fmt.Sprintf(` stroke="%s" stroke-width="1"`, box.Stroke)
+		}
+		fmt.Fprintf(&b, `<rect x="%s" y="%s" width="%s" height="%s" rx="8" fill="%s"%s/>`,
+			num(left+float64(box.X)*d.cw+0.5), num(top+float64(box.Y)*d.lh+0.5), num(float64(box.W)*d.cw-1), num(float64(box.H)*d.lh-1), fill, stroke)
+	}
+	d.cells(&b, s, left, top)
+
+	if f.Caption != "" && captions {
+		d.caption(&b, f.Caption, s)
+	}
+	if f.Note != "" && captions {
+		fmt.Fprintf(&b, `<text x="%s" y="%s" class="%s">%s</text>`,
+			num(left), num(d.height-d.fs*captionBar/2-d.fs*0.05), d.class(fmt.Sprintf("fill:%s;font-size:%spx;font-style:italic", mix(s.Ink, s.Paper, 0.7), num(d.fs))), escape(f.Note))
+	}
+	return b.String()
+}
+
+// titleBar draws the title bar: a line under it, its three buttons, and
+// the title.
+func (d *drawing) titleBar(b *strings.Builder, s *Screen) {
+	top := d.top
+	left := d.fs * padX
+	line := mix(s.Ink, s.Paper, 0.12)
+	fmt.Fprintf(b, `<rect y="%s" width="%s" height="1" fill="%s"/>`, num(top-d.fs*0.5), num(d.width), line)
+	for i, c := range []string{"#ff5f57", "#febc2e", "#28c840"} {
+		fmt.Fprintf(b, `<circle cx="%s" cy="%s" r="%s" fill="%s"/>`, num(left+d.fs*0.5+float64(i)*d.fs*1.5), num(top/2-d.fs*0.25), num(d.fs*0.45), c)
+	}
+	if d.title != "" {
+		fmt.Fprintf(b, `<text x="%s" y="%s" text-anchor="middle" class="%s">%s</text>`,
+			num(d.width/2), num(top/2+d.fs*0.1), d.class(fmt.Sprintf("fill:%s;font-size:%spx", mix(s.Ink, s.Paper, 0.55), num(d.fs*0.92))), escape(d.title))
+	}
+}
+
+// cells draws the backgrounds and the text of the cells of the screen.
+func (d *drawing) cells(b *strings.Builder, s *Screen, left, top float64) {
 	// The backgrounds of the cells: runs of cells in a row, joined with the
 	// same runs in the rows below.
 	type run struct {
@@ -349,8 +400,29 @@ func (d *drawing) frame(f Frame, captions bool) string {
 	}
 	done = append(done, open...)
 	for _, r := range done {
-		fmt.Fprintf(&b, `<rect x="%s" y="%s" width="%s" height="%s" fill="%s" shape-rendering="crispEdges"/>`,
+		fmt.Fprintf(b, `<rect x="%s" y="%s" width="%s" height="%s" fill="%s" shape-rendering="crispEdges"/>`,
 			num(left+float64(r.x)*d.cw), num(top+float64(r.y)*d.lh), num(float64(r.end-r.x)*d.cw), num(float64(r.rows)*d.lh), r.bg)
+	}
+
+	// Block elements are shapes, not text: the glyphs of a font do not
+	// fill the height of a line, and would leave gaps between the rows.
+	for y, row := range s.Cells {
+		for x := 0; x < len(row); {
+			shape, ok := blocks[row[x].Text]
+			if !ok {
+				x++
+				continue
+			}
+			fg := cmp.Or(row[x].Style.Fg, s.Ink)
+			end := x + 1
+			for shape[2] == 1 && end < len(row) && row[end].Text == row[x].Text && cmp.Or(row[end].Style.Fg, s.Ink) == fg {
+				end++
+			}
+			fmt.Fprintf(b, `<rect x="%s" y="%s" width="%s" height="%s" fill="%s" shape-rendering="crispEdges"/>`,
+				num(left+(float64(x)+shape[0])*d.cw), num(top+(float64(y)+shape[1])*d.lh),
+				num((float64(end-x)-1+shape[2])*d.cw), num(shape[3]*d.lh), fg)
+			x = end
+		}
 	}
 
 	// The text, a run of cells of one style at a time. Each run gets the
@@ -368,7 +440,10 @@ func (d *drawing) frame(f Frame, captions bool) string {
 				if cs != st {
 					break
 				}
-				if c.Width > 0 {
+				switch _, block := blocks[c.Text]; {
+				case block:
+					text.WriteString(" ")
+				case c.Width > 0:
 					text.WriteString(c.Text)
 				}
 				end++
@@ -383,21 +458,22 @@ func (d *drawing) frame(f Frame, captions bool) string {
 				}
 				body := t[lead : len(t)-trail]
 				cells := (end - x) - lead - trail
-				fmt.Fprintf(&b, `<text x="%s" y="%s" textLength="%s" lengthAdjust="spacingAndGlyphs" class="%s">%s</text>`,
+				fmt.Fprintf(b, `<text x="%s" y="%s" textLength="%s" lengthAdjust="spacingAndGlyphs" class="%s">%s</text>`,
 					num(left+float64(x+lead)*d.cw), num(top+float64(y)*d.lh+d.fs*baseline), num(float64(cells)*d.cw), d.class(d.decl(st, s)), escape(body))
 			}
 			x = end
 		}
 	}
+}
 
-	if f.Caption != "" && captions {
-		d.caption(&b, f.Caption, s)
-	}
-	if f.Note != "" && captions {
-		fmt.Fprintf(&b, `<text x="%s" y="%s" class="%s">%s</text>`,
-			num(left), num(d.height-d.fs*captionBar/2-d.fs*0.05), d.class(fmt.Sprintf("fill:%s;font-size:%spx;font-style:italic", mix(s.Ink, s.Paper, 0.7), num(d.fs))), escape(f.Note))
-	}
-	return b.String()
+// blocks gives the shape of each block element: its left, its top, its
+// width, and its height, as parts of a cell.
+var blocks = map[string][4]float64{
+	"█": {0, 0, 1, 1},
+	"▀": {0, 0, 1, 0.5},
+	"▄": {0, 0.5, 1, 0.5},
+	"▌": {0, 0, 0.5, 1},
+	"▐": {0.5, 0, 0.5, 1},
 }
 
 // decl returns the CSS declarations of a style of text.

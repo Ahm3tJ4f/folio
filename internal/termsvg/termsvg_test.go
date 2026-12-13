@@ -54,3 +54,24 @@ func TestWriteSVG(t *testing.T) {
 		t.Error("expected two frames that look the same to become one")
 	}
 }
+
+// TestBlocks checks that block elements are shapes, that boxes are drawn,
+// and that a bare picture has no title bar.
+func TestBlocks(t *testing.T) {
+	s := Blank(4, 1, "#000000", "#ffffff")
+	s.Write(0, 0, "██▀", Style{Fg: "#ff0000"})
+	s.Boxes = []Box{{X: 0, Y: 0, W: 4, H: 1, Stroke: "#333333"}}
+	var b strings.Builder
+	if err := (Picture{Title: "blocks", Bare: true, Frames: []Frame{{Screen: s, Duration: time.Second}}}).WriteSVG(&b); err != nil {
+		t.Fatal(err)
+	}
+	svg := b.String()
+	for _, want := range []string{`width="15.6" height="18" fill="#ff0000"`, `height="9" fill="#ff0000"`, `stroke="#333333"`} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("expected %q in the picture", want)
+		}
+	}
+	if strings.Contains(svg, "█") || strings.Contains(svg, "<circle") {
+		t.Error("expected no block glyphs and no title bar")
+	}
+}
