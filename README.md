@@ -161,8 +161,7 @@ folio agents >> AGENTS.md
 ```
 
 The guide tells the agent how to change your style too, so you can ask it
-for "rounded tables" and see them. For an agent that cannot run commands,
-`folio mcp` gives the same functions as MCP tools.
+for "rounded tables" and see them.
 
 Folio also helps agents read long files a part at a time. `folio outline`,
 `folio -s "Install" --raw`, `folio grep` and `folio info --json` give the

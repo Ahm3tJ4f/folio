@@ -143,7 +143,6 @@ folio viewer status              # tell what the viewer shows
 folio viewer goto SECTION|LINE   # scroll the viewer
 folio viewer theme NAME          # change the theme of the viewer
 folio viewer close [ID]          # take a document out of the viewer
-folio mcp                        # run the commands as an MCP server
 ```
 
 `folio show` reads the markdown from stdin, from `--markdown`, or from a
@@ -244,7 +243,6 @@ Your style is a part of a theme that folio lays over every theme. Add
 | `folio config init` | Write a config file with the default settings.             |
 | `folio config set KEY VALUE` | Change one setting, and keep the rest of the file. |
 | `folio agents`      | Print the guide for coding agents.                         |
-| `folio mcp`         | Run folio as an MCP server. See [agents.md](agents.md#the-mcp-server). |
 | `folio completion SHELL` | Print the completion script for `bash`, `zsh`, `fish`, or `powershell`. |
 
 The completion script completes the names of themes and the slugs of

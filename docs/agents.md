@@ -29,13 +29,6 @@ folio agents >> AGENTS.md
 The guide is short. It tells the agent which commands to use. Run
 `folio agents` to read it.
 
-If the agent speaks the Model Context Protocol, you can give it the tools
-of folio as an MCP server too. For Claude Code:
-
-```sh
-claude mcp add folio -- folio mcp
-```
-
 ## Show documents to the user
 
 The agent sends markdown to `folio show` on stdin:
@@ -122,29 +115,6 @@ another name.
 
 A pager that reads a file, such as `folio README.md`, is a viewer too, if
 no other viewer has its name.
-
-### The MCP server
-
-The command line is the interface of folio. An agent that can run
-commands, such as Claude Code, needs nothing else.
-
-`folio mcp` gives the same functions as tools of the Model Context
-Protocol, for agents that cannot run commands, such as a chat app on the
-desktop. Each tool does what a command does, with the same code:
-
-| Tool              | Command                                     |
-| ----------------- | ------------------------------------------- |
-| `show_document`   | `folio show`                                |
-| `viewer_status`   | `folio viewer status --json`                |
-| `goto`            | `folio viewer goto`                         |
-| `set_theme`       | `folio viewer theme`, and with `save`, `folio config set theme` |
-| `list_themes`     | `folio themes --json`                       |
-| `close_document`  | `folio viewer close`                        |
-| `get_style`       | `folio style`, and `folio config --json`    |
-| `set_style`       | `folio style set`                           |
-| `reset_style`     | `folio style reset`                         |
-| `style_reference` | `folio themes reference`                    |
-| `save_theme`      | `folio themes save --use`                   |
 
 ## Change how folio looks
 
