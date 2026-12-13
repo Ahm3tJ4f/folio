@@ -3,7 +3,6 @@ package folio
 import (
 	"bytes"
 	"errors"
-	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,40 +10,9 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
+	"github.com/charmbracelet/x/exp/golden"
 	"github.com/yuin/goldmark/ast"
 )
-
-var update = flag.Bool("update", false, "write the golden files again")
-
-// golden compares what a test got with the golden file of the name. With
-// the -update flag, it writes the file instead.
-func golden(t *testing.T, name string, got []byte) {
-	t.Helper()
-	path := filepath.Join("testdata", "golden", name)
-	if *update {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, got, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return
-	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("unable to read the golden file: %v. Run the test with -update to write it", err)
-	}
-	if bytes.Equal(got, want) {
-		return
-	}
-	gotLines, wantLines := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
-	for i := range min(len(gotLines), len(wantLines)) {
-		if gotLines[i] != wantLines[i] {
-			t.Fatalf("%s: line %d differs\nexpected: %q\n     got: %q", name, i+1, wantLines[i], gotLines[i])
-		}
-	}
-	t.Fatalf("%s: expected %d lines, got %d", name, len(wantLines), len(gotLines))
-}
 
 // readTestdata returns the content of a file in the testdata directory.
 func readTestdata(t testing.TB, name string) []byte {
@@ -81,7 +49,7 @@ func TestRenderGolden(t *testing.T) {
 						t.Errorf("line %d is %d cells wide, expected at most %d: %q", i+1, w, page.Width, ansi.Strip(line))
 					}
 				}
-				golden(t, doc+"."+v.name+".txt", []byte(page.String()))
+				golden.RequireEqual(t, page.String())
 			})
 		}
 	}
