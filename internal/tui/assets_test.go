@@ -598,7 +598,7 @@ func assetBanner(t *testing.T) {
 	}{
 		{9, "Markdown, set like a book.", termsvg.Style{Fg: c("strong"), Bold: true}},
 		{10, "A reader for people, a writer for agents.", termsvg.Style{Fg: c("muted")}},
-		{12, "71 themes · search · outline · the mouse · MCP", termsvg.Style{Fg: c("faint")}},
+		{12, "71 themes · your own style · outline · MCP", termsvg.Style{Fg: c("faint")}},
 	} {
 		sc.Write(center(line.text), line.y, line.text, line.style)
 	}

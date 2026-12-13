@@ -9,10 +9,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Ahm3tJ4f/folio" alt="MIT license"></a>
 </p>
 
-Folio is a markdown reader for the terminal. It sets a document like a page
-of a book: one calm column of text, real typography, and 71 themes. It also
-gives your coding agent a place to put the things it writes for you to
-read.
+Folio is a markdown reader for the terminal that you make your own. It
+sets a document like a page of a book: one calm column of text, real
+typography, and 71 themes to start from. Then you, or your coding agent,
+change any part of the page, and the page shows it at once. It also gives
+your agent a place to put the things it writes for you to read.
 
 ## Install
 
@@ -28,6 +29,29 @@ go install github.com/ahm3tj4f/folio/cmd/folio@latest
 
 Builds for macOS, Linux and Windows are on the
 [releases page](https://github.com/Ahm3tJ4f/folio/releases).
+
+## Make it yours
+
+Tell your coding agent how you like to read, and it sets it for you. Folio
+checks each change, keeps it in your settings, and shows it at once on the
+page that is open.
+
+<p align="center">
+  <img src="docs/images/style.svg" alt="You tell an agent how you like your documents, and folio shows each change at once" width="820">
+</p>
+
+Or set it yourself:
+
+```sh
+folio style set h2.color=blue h2.uppercase=true table.border=rounded
+folio style set 'list.bullets=["▸","–"]' code_block.line_numbers=true
+folio style reset h2                  # take a part back
+folio themes reference                # every part that you can change
+```
+
+Your style sits on top of every theme, so it stays when you change the
+theme. Headings, lists, quotes, alerts, tables, code, links, and the pager
+each have keys for their colors, marks, rules, borders, and space.
 
 ## Read
 
@@ -126,6 +150,9 @@ To tell your agent about folio:
 folio agents >> AGENTS.md           # a short guide, for any agent
 claude mcp add folio -- folio mcp   # or give it folio as MCP tools
 ```
+
+Both tell the agent how to change your style too, so you can ask it for
+"rounded tables" and see them.
 
 Folio also helps agents read long files a part at a time. `folio outline`,
 `folio -s "Install" --raw`, `folio grep` and `folio info --json` give the
