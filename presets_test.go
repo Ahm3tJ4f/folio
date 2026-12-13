@@ -180,11 +180,14 @@ func TestPresets(t *testing.T) {
 		return a < b
 	})
 
-	if err := os.RemoveAll("themes"); err != nil {
+	old, err := filepath.Glob(filepath.Join("themes", "*.json"))
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll("themes", 0o755); err != nil { //nolint:gosec // a directory of the repository
-		t.Fatal(err)
+	for _, file := range old {
+		if err := os.Remove(file); err != nil {
+			t.Fatal(err)
+		}
 	}
 	seen := map[string]string{DefaultDarkTheme: "folio", DefaultLightTheme: "folio"}
 	looks := map[string]string{}

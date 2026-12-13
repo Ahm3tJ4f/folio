@@ -1,7 +1,6 @@
 package folio
 
 import (
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/ahm3tj4f/folio/internal/jsonc"
 	"github.com/ahm3tj4f/folio/internal/suggest"
+	"github.com/ahm3tj4f/folio/themes"
 )
 
 // ErrThemeNotFound is the error when no theme has the name that was asked
@@ -28,9 +28,7 @@ const (
 
 // presets holds the theme files that are built into folio. The index lists
 // them, so folio can show the list without reading each file.
-//
-//go:embed themes/*.json
-var presets embed.FS
+var presets = themes.FS
 
 // A ThemeInfo describes a theme that folio knows.
 type ThemeInfo struct {
@@ -123,7 +121,7 @@ func initRegistry() {
 			registry.entries[ThemeID(theme.Name)] = &themeEntry{info: infoOf(theme, ""), theme: theme}
 		}
 
-		data, err := presets.ReadFile("themes/index.json")
+		data, err := presets.ReadFile("index.json")
 		if err != nil {
 			return // no presets were generated
 		}
@@ -132,7 +130,7 @@ func initRegistry() {
 			panic("folio: the index of the built-in themes is broken: " + err.Error())
 		}
 		for _, info := range index {
-			file := "themes/" + info.ID + ".json"
+			file := info.ID + ".json"
 			registry.entries[info.ID] = &themeEntry{
 				info: info,
 				data: func() ([]byte, error) { return presets.ReadFile(file) },
