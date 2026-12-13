@@ -132,29 +132,11 @@ func TestAssets(t *testing.T) {
 	if *assetsDir == "" {
 		t.Skip("use -assets DIR to draw the pictures of the README")
 	}
-	t.Run("themes", assetThemes)
+	t.Run("banner", assetBanner)
 	t.Run("reading", assetReading)
 	t.Run("picker", assetPicker)
 	t.Run("agents", assetAgents)
 	t.Run("gallery", assetGallery)
-}
-
-// assetThemes shows one page in one theme after the other.
-func assetThemes(t *testing.T) {
-	r := newRecorder(t, asset(t, "comet.md"), "README.md", 92, 26)
-	r.shot(2200*time.Millisecond, "")
-	for _, theme := range []string{
-		"catppuccin-mocha", "tokyo-night", "gruvbox-light", "dracula",
-		"github-light", "one-dark", "catppuccin-latte", "zedokai",
-	} {
-		r.ask(remote.Request{Cmd: remote.CmdTheme, Theme: theme})
-		r.shot(1600*time.Millisecond, "")
-	}
-	write(t, "themes.svg", termsvg.Picture{
-		Title:  "folio README.md",
-		Label:  "folio shows a README in nine of its themes, one after the other",
-		Frames: r.frames,
-	})
 }
 
 // assetReading scrolls with the wheel, searches, and goes to a heading
@@ -420,5 +402,116 @@ func assetGallery(t *testing.T) {
 		Label:    "Nine of the themes of folio",
 		Frames:   []termsvg.Frame{{Screen: sc, Duration: time.Second}},
 		FontSize: 11,
+	})
+}
+
+// wordmark is the name of folio in pixels: each row of the picture is a
+// row of pixels, and two rows of pixels make a row of cells.
+var wordmark = []string{
+	"   ######                ##     ##             ",
+	"  #######                ##     ##             ",
+	"  ##                     ##                    ",
+	"  ##                     ##                    ",
+	"#######       ######     ##     ##     ######  ",
+	"#######      ########    ##     ##    ######## ",
+	"  ##        ###    ###   ##     ##   ###    ###",
+	"  ##        ##      ##   ##     ##   ##      ##",
+	"  ##        ##      ##   ##     ##   ##      ##",
+	"  ##        ##      ##   ##     ##   ##      ##",
+	"  ##        ##      ##   ##     ##   ##      ##",
+	"  ##        ###    ###   ##     ##   ###    ###",
+	"  ##         ########    ###    ##    ######## ",
+	"  ##          ######      ###   ##     ######  ",
+}
+
+// drawWordmark draws the wordmark on the screen at x, y. Its color goes
+// from one color to the other, from the left to the right.
+func drawWordmark(sc *termsvg.Screen, x, y int, from, to string) {
+	width := len(wordmark[0])
+	for row := 0; row < len(wordmark); row += 2 {
+		for col := range width {
+			top, bottom := wordmark[row][col] == '#', row+1 < len(wordmark) && wordmark[row+1][col] == '#'
+			glyph := ""
+			switch {
+			case top && bottom:
+				glyph = "█"
+			case top:
+				glyph = "▀"
+			case bottom:
+				glyph = "▄"
+			default:
+				continue
+			}
+			sc.Write(x+col, y+row/2, glyph, termsvg.Style{Fg: mixHex(from, to, float64(col)/float64(width-1))})
+		}
+	}
+}
+
+// mixHex returns the color between a and b: f is how far it is from a.
+func mixHex(a, b string, f float64) string {
+	var ar, ag, ab, br, bg, bb int
+	if _, err := fmt.Sscanf(a, "#%02x%02x%02x", &ar, &ag, &ab); err != nil {
+		return a
+	}
+	if _, err := fmt.Sscanf(b, "#%02x%02x%02x", &br, &bg, &bb); err != nil {
+		return a
+	}
+	m := func(x, y int) int { return int(float64(x)*(1-f) + float64(y)*f + 0.5) }
+	return fmt.Sprintf("#%02x%02x%02x", m(ar, br), m(ag, bg), m(ab, bb))
+}
+
+// assetBanner draws the banner at the top of the README: the name, what
+// folio is, and a page that it set, in one theme after the other.
+func assetBanner(t *testing.T) {
+	const page = "## Plan: faster search\n\n" +
+		"Search takes **2.4 s** on a large project. Keep the index on disk, " +
+		"and update one file at a time.\n\n" +
+		"- [x] Add the index file\n- [ ] Measure again\n\n" +
+		"```go\nidx.Update(path) // only this file\n```\n"
+	const w, h = 104, 17
+	var frames []termsvg.Frame
+	for _, id := range []string{
+		"flexoki-dark", "catppuccin-mocha", "tokyo-night", "gruvbox-light",
+		"dracula", "github-light", "one-dark", "catppuccin-latte", "nightfox",
+	} {
+		r, err := folio.New(folio.WithThemeName(id), folio.WithWidth(40), folio.WithColorProfile(folio.TrueColor), folio.WithPaper(false))
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := func(name string) string { return r.Color(folio.Color(name)) }
+		paper, ink := c("paper"), c("text")
+		sc := termsvg.Blank(w, h, paper, ink)
+
+		drawWordmark(sc, 3, 1, c("accent"), c("purple"))
+		sc.Write(3, 10, "Markdown, set like a book.", termsvg.Style{Fg: c("strong"), Bold: true})
+		sc.Write(3, 11, "A reader for people, and a viewer for agents.", termsvg.Style{Fg: c("muted")})
+		x := 3
+		for _, name := range []string{"accent", "red", "orange", "yellow", "green", "cyan", "blue", "purple", "magenta"} {
+			x = sc.Write(x, 13, "●", termsvg.Style{Fg: c(name)}) + 1
+		}
+		sc.Write(x+1, 13, id, termsvg.Style{Fg: c("faint")})
+		sc.Write(3, 15, "71 themes · search · outline · the mouse · MCP", termsvg.Style{Fg: c("faint")})
+
+		// The page, on a card at the right.
+		const cardX, cardW = 56, 46
+		sc.Boxes = append(sc.Boxes, termsvg.Box{X: cardX, Y: 0, W: cardW, H: h, Stroke: mixHex(paper, ink, 0.18)})
+		out, err := r.Render([]byte(page))
+		if err != nil {
+			t.Fatal(err)
+		}
+		lines := out.Lines
+		for len(lines) > 0 && strings.TrimSpace(ansi.Strip(lines[0])) == "" {
+			lines = lines[1:]
+		}
+		body := termsvg.Parse(strings.Join(lines, "\n"), 40, h-2, nil, nil)
+		body.Paper, body.Ink = paper, ink
+		sc.Put(cardX+3, 2, body)
+
+		frames = append(frames, termsvg.Frame{Screen: sc, Duration: 2400 * time.Millisecond})
+	}
+	write(t, "banner.svg", termsvg.Picture{
+		Label:  "folio: markdown, set like a book. A reader for people, and a viewer for agents.",
+		Frames: frames,
+		Bare:   true,
 	})
 }

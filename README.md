@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/themes.svg" alt="folio shows a README in nine of its themes, one after the other" width="820">
+  <img src="docs/images/banner.svg" alt="folio: markdown, set like a book. A reader for people, and a viewer for agents." width="840">
 </p>
 
 <p align="center">
