@@ -5,8 +5,10 @@ package jsonc
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
+	"strings"
 )
 
 // Standardize returns the JSON without its comments and trailing commas.
@@ -163,4 +165,95 @@ func Diff(base, target map[string]any) map[string]any {
 		}
 	}
 	return patch
+}
+
+// Set returns the data of a JSON object with comments, with the value at
+// the key. The rest of the data stays as it is, with its comments. If the
+// object has no such key, Set adds the key at the end of the object. The
+// value is written over more lines, with the indent of the keys around it.
+func Set(data []byte, key string, value any) ([]byte, error) {
+	// Standardize keeps the offsets, so they are true for data too.
+	std := Standardize(data)
+	dec := json.NewDecoder(bytes.NewReader(std))
+	if tok, err := dec.Token(); err != nil {
+		return nil, locate(std, err)
+	} else if tok != json.Delim('{') {
+		return nil, errors.New("the data is not a JSON object")
+	}
+
+	indent, lastEnd := "  ", -1
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, locate(std, err)
+		}
+		name, _ := tok.(string)
+		indent = indentAt(data, int(dec.InputOffset()))
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
+			return nil, locate(std, err)
+		}
+		end := int(dec.InputOffset())
+		if name == key {
+			text, err := marshalIndented(value, indent)
+			if err != nil {
+				return nil, err
+			}
+			return splice(data, end-len(raw), end, text), nil
+		}
+		lastEnd = end
+	}
+	if _, err := dec.Token(); err != nil {
+		return nil, locate(std, err)
+	}
+	closing := int(dec.InputOffset()) - 1
+
+	name, _ := json.Marshal(key)
+	text, err := marshalIndented(value, indent)
+	if err != nil {
+		return nil, err
+	}
+	member := indent + string(name) + ": " + text
+	if lastEnd >= 0 {
+		return splice(data, lastEnd, lastEnd, ",\n"+member), nil
+	}
+	// The object is empty, or has only comments.
+	before := "\n"
+	if bytes.HasSuffix(bytes.TrimRight(data[:closing], " \t"), []byte("\n")) {
+		before = ""
+	}
+	return splice(data, closing, closing, before+member+"\n"), nil
+}
+
+// indentAt returns the white space at the start of the line that holds the
+// offset.
+func indentAt(data []byte, offset int) string {
+	line := data[bytes.LastIndexByte(data[:offset], '\n')+1:]
+	return string(line[:len(line)-len(bytes.TrimLeft(line, " \t"))])
+}
+
+// marshalIndented returns the value as JSON over more lines. The lines
+// after the first one start with the indent.
+func marshalIndented(value any, indent string) (string, error) {
+	unit := "  "
+	if strings.HasPrefix(indent, "\t") {
+		unit = "\t"
+	}
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent(indent, unit)
+	if err := enc.Encode(value); err != nil {
+		return "", fmt.Errorf("unable to write the value: %w", err)
+	}
+	return strings.TrimSuffix(b.String(), "\n"), nil
+}
+
+// splice returns the data with the bytes from start to end in place of the
+// text.
+func splice(data []byte, start, end int, text string) []byte {
+	out := make([]byte, 0, len(data)-(end-start)+len(text))
+	out = append(out, data[:start]...)
+	out = append(out, text...)
+	return append(out, data[end:]...)
 }

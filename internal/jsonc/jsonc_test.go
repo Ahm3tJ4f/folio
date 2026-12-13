@@ -80,6 +80,62 @@ func TestDiff(t *testing.T) {
 	}
 }
 
+// TestSet checks that Set changes one key of an object and keeps the rest
+// of the text, with its comments.
+func TestSet(t *testing.T) {
+	const config = `{
+  // The theme.
+  "theme": "auto",
+
+  /* The width, in cells. */
+  "width": 78,
+
+  // A style.
+  "style": {
+    // "table": { "border": "rounded" },
+  }
+}
+`
+	tt := []struct {
+		name, in, key string
+		value         any
+		want          string
+	}{
+		{"change", config, "theme", "dracula", strings.Replace(config, `"auto"`, `"dracula"`, 1)},
+		{
+			"object", config, "style",
+			map[string]any{"h2": map[string]any{"rule": "below"}},
+			strings.Replace(config, "{\n    // \"table\": { \"border\": \"rounded\" },\n  }", "{\n    \"h2\": {\n      \"rule\": \"below\"\n    }\n  }", 1),
+		},
+		{"add", config, "links", "hidden", strings.Replace(config, "  }\n}", "  },\n  \"links\": \"hidden\"\n}", 1)},
+		{"trailing comma", "{\n\t\"a\": 1,\n}\n", "b", true, "{\n\t\"a\": 1,\n\t\"b\": true,\n}\n"},
+		{"empty", "{}", "a", 1, "{\n  \"a\": 1\n}"},
+		{"comments only", "{\n  // nothing yet\n}\n", "a", 1, "{\n  // nothing yet\n  \"a\": 1\n}\n"},
+	}
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := Set([]byte(tc.in), tc.key, tc.value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tc.want {
+				t.Errorf("expected:\n%s\ngot:\n%s", tc.want, got)
+			}
+			var check map[string]any
+			if err := Unmarshal(got, &check); err != nil {
+				t.Errorf("expected JSON with comments, got %v", err)
+			}
+		})
+	}
+
+	if _, err := Set([]byte(`["a"]`), "a", 1); err == nil {
+		t.Error("expected an error for data that is not an object")
+	}
+	if _, err := Set([]byte(`{"a": `), "a", 1); err == nil {
+		t.Error("expected an error for data that is not JSON")
+	}
+}
+
 // deepCopy returns a copy of the JSON object, so that Merge does not change
 // the original.
 func deepCopy(m map[string]any) map[string]any {
