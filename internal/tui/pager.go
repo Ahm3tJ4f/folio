@@ -422,6 +422,49 @@ func (m *model) setTheme(name string) tea.Cmd {
 	return m.showError("unable to use the theme "+name, err)
 }
 
+// reloadSettings reads the settings again, and sets the page in them. The
+// part of the document that is in view stays in view.
+func (m *model) reloadSettings() tea.Cmd {
+	if m.cfg.Reload == nil {
+		return nil
+	}
+	s, err := m.cfg.Reload()
+	if err != nil {
+		log.Error("unable to read the settings", "error", err)
+		return m.showStatusMessage(statusMessage{err.Error(), true})
+	}
+	if s.DarkTheme != "" {
+		m.cfg.DarkTheme = s.DarkTheme
+	}
+	if s.LightTheme != "" {
+		m.cfg.LightTheme = s.LightTheme
+	}
+	if s.MaxWidth > 0 {
+		m.cfg.MaxWidth = s.MaxWidth
+	}
+	name := m.theme
+	if s.Theme != "" && s.Theme != m.cfg.Theme {
+		name, m.cfg.Theme = s.Theme, s.Theme
+	}
+
+	theme, err := m.cfg.loadTheme(name)
+	if err != nil {
+		log.Error("unable to use the theme", "theme", name, "error", err)
+		return m.showStatusMessage(statusMessage{err.Error(), true})
+	}
+	renderer, err := m.renderer.With(folio.WithTheme(theme))
+	if err != nil {
+		return m.showError("unable to use the theme "+name, err)
+	}
+	m.renderer, m.theme = renderer, name
+	m.setStyles()
+	if m.width == 0 {
+		return nil // the page is set when the pager learns the size of the screen
+	}
+	render := m.renderPage()
+	return tea.Batch(render, m.setSize(m.width, m.height), m.showStatusMessage(statusMessage{"settings changed", false}))
+}
+
 // toggleTheme switches between the dark theme and the light theme.
 func (m *model) toggleTheme() tea.Cmd {
 	name := m.cfg.DarkTheme

@@ -116,6 +116,62 @@ func TestThemes(t *testing.T) {
 	}
 }
 
+// TestReloadSettings checks that the pager sets the page again when the
+// settings change: in a new style of the same theme, in a new theme, and
+// in a new width.
+func TestReloadSettings(t *testing.T) {
+	settings := Settings{Theme: folio.DefaultDarkTheme, MaxWidth: 78}
+	style := `{}`
+	m := newTestModel(t, "# Title\n\n## Part\n\nSome text that is long enough to wrap at a narrow width.\n")
+	m.cfg.Reload = func() (Settings, error) { return settings, nil }
+	m.cfg.LoadTheme = func(name string) (*folio.Theme, error) {
+		theme, err := folio.LookupTheme(name)
+		if err != nil {
+			return nil, err
+		}
+		return theme.Patch([]byte(style))
+	}
+	m = update(t, m, tea.WindowSizeMsg{Width: 100, Height: 30})
+	page := func() string { return strings.Join(m.page.Lines, "\n") }
+	before := page()
+
+	style = `{"h2": {"uppercase": true}}`
+	m = update(t, m, settingsChangedMsg{})
+	if !strings.Contains(ansi.Strip(page()), "PART") || m.theme != folio.DefaultDarkTheme {
+		t.Errorf("expected the new style in the same theme, got theme %s:\n%s", m.theme, ansi.Strip(page()))
+	}
+
+	// A theme that the user picks stays, while the settings name the
+	// same theme as before.
+	m = update(t, m, keys("t")...)
+	m = update(t, m, settingsChangedMsg{})
+	if m.theme != folio.DefaultLightTheme {
+		t.Errorf("expected the theme that the user picked, got %s", m.theme)
+	}
+	settings.Theme = "dracula"
+	m = update(t, m, settingsChangedMsg{})
+	if m.theme != "dracula" {
+		t.Errorf("expected the theme of the new settings, got %s", m.theme)
+	}
+
+	settings.MaxWidth = 40
+	m = update(t, m, settingsChangedMsg{})
+	if m.page.Width != 40 {
+		t.Errorf("expected a column of 40 cells, got %d", m.page.Width)
+	}
+
+	// A bad style keeps the page as it is, and says why.
+	shown := page()
+	style = `{"h2": {"colour": "red"}}`
+	m = update(t, m, settingsChangedMsg{})
+	if page() != shown || !m.statusMessage.isError || !strings.Contains(m.statusMessage.message, "colour") {
+		t.Errorf("expected the page to stay and an error, got %+v", m.statusMessage)
+	}
+	if before == shown {
+		t.Error("expected the page to change with the settings")
+	}
+}
+
 // newTestModel returns a pager for the markdown.
 func newTestModel(t *testing.T, markdown string) model {
 	t.Helper()

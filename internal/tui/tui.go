@@ -47,6 +47,9 @@ func NewProgram(cfg Config, content []byte) (*tea.Program, func(), error) {
 		return nil, nil, err
 	}
 	m.watcher = newWatcher(cfg.Path)
+	if cfg.Reload != nil {
+		m.settingsWatcher = newSettingsWatcher(cfg.Watch)
+	}
 	// At 120 frames a second, a frame shows a key or a step of the wheel
 	// in 8 ms or less.
 	prog := tea.NewProgram(m, tea.WithFPS(120))
@@ -66,6 +69,9 @@ func NewProgram(cfg Config, content []byte) (*tea.Program, func(), error) {
 	cleanup := func() {
 		if m.watcher != nil {
 			_ = m.watcher.Close()
+		}
+		if m.settingsWatcher != nil {
+			_ = m.settingsWatcher.Close()
 		}
 		if listener != nil {
 			_ = listener.Close()
@@ -127,6 +133,8 @@ type model struct {
 	page     *folio.Page     // the document, set for the width of the screen
 	viewport viewport.Model
 	watcher  *fsnotify.Watcher // reports changes to the file, if any
+
+	settingsWatcher *fsnotify.Watcher // reports changes to the settings, if any
 
 	state      state
 	showHelp   bool
@@ -201,12 +209,16 @@ func newModel(cfg Config, content []byte, watcher *fsnotify.Watcher) (model, err
 	return m, nil
 }
 
-// Init starts to watch the file for changes, if there is a file.
+// Init starts to watch the file and the settings for changes.
 func (m model) Init() tea.Cmd {
-	if m.watcher == nil {
-		return nil
+	var cmds []tea.Cmd
+	if m.watcher != nil {
+		cmds = append(cmds, m.waitForChange)
 	}
-	return m.waitForChange
+	if m.settingsWatcher != nil {
+		cmds = append(cmds, m.waitForSettings)
+	}
+	return tea.Batch(cmds...)
 }
 
 // Update handles a message. The methods that change the model run before
@@ -231,6 +243,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case fileChangedMsg:
 		cmds = append(cmds, m.reload(), m.waitForChange)
+
+	case settingsChangedMsg:
+		cmds = append(cmds, m.reloadSettings(), m.waitForSettings)
 
 	case editorFinishedMsg:
 		if msg.err != nil {

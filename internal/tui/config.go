@@ -56,6 +56,32 @@ type Config struct {
 	// Select returns the part of the document that the pager shows. If it
 	// is nil, the pager shows the whole document.
 	Select func(doc *folio.Document) (*folio.Document, error)
+
+	// Watch lists the files and the directories of the settings, such as
+	// the config file and the directory of the themes. When one of them
+	// changes, the pager calls Reload, and sets the page again in the
+	// settings that it returns.
+	Watch []string
+
+	// Reload reads the settings again. Then LoadTheme must return the
+	// themes as the settings now give them.
+	Reload func() (Settings, error)
+}
+
+// Settings are the parts of the configuration that the pager takes again
+// while it runs.
+type Settings struct {
+	// Theme is the theme that the settings name now. If it changed, the
+	// pager changes to it. If not, the pager keeps its theme, and reads it
+	// again.
+	Theme string
+
+	// DarkTheme and LightTheme are the themes that the pager switches
+	// between.
+	DarkTheme, LightTheme string
+
+	// MaxWidth is the widest that the text column gets, in cells.
+	MaxWidth int
 }
 
 // loadTheme returns the theme with the name.
