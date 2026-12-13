@@ -461,7 +461,13 @@ func (m *model) reloadSettings() tea.Cmd {
 	if m.width == 0 {
 		return nil // the page is set when the pager learns the size of the screen
 	}
+	// A reader at the end of the page stays at the end, though the page
+	// gets longer or shorter.
+	atBottom := m.viewport.AtBottom()
 	render := m.renderPage()
+	if atBottom {
+		m.gotoBottom()
+	}
 	return tea.Batch(render, m.setSize(m.width, m.height), m.showStatusMessage(statusMessage{"settings changed", false}))
 }
 

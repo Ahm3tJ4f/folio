@@ -122,7 +122,8 @@ func TestThemes(t *testing.T) {
 func TestReloadSettings(t *testing.T) {
 	settings := Settings{Theme: folio.DefaultDarkTheme, MaxWidth: 78}
 	style := `{}`
-	m := newTestModel(t, "# Title\n\n## Part\n\nSome text that is long enough to wrap at a narrow width.\n")
+	m := newTestModel(t, "# Title\n\n## Part\n\nSome text that is long enough to wrap at a narrow width.\n"+
+		strings.Repeat("\n## More\n\nMore text.\n", 20))
 	m.cfg.Reload = func() (Settings, error) { return settings, nil }
 	m.cfg.LoadTheme = func(name string) (*folio.Theme, error) {
 		theme, err := folio.LookupTheme(name)
@@ -158,6 +159,15 @@ func TestReloadSettings(t *testing.T) {
 	m = update(t, m, settingsChangedMsg{})
 	if m.page.Width != 40 {
 		t.Errorf("expected a column of 40 cells, got %d", m.page.Width)
+	}
+
+	// A reader at the end of the page stays at the end.
+	m = update(t, m, keys("G")...)
+	lines := len(m.page.Lines)
+	style = `{"h2": {"uppercase": true, "rule": "below", "space_before": 3}}`
+	m = update(t, m, settingsChangedMsg{})
+	if len(m.page.Lines) <= lines || !m.viewport.AtBottom() {
+		t.Error("expected the view to stay at the end of the page")
 	}
 
 	// A bad style keeps the page as it is, and says why.
