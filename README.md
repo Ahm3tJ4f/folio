@@ -143,8 +143,8 @@ page.WriteTo(os.Stdout)
 ```
 
 You can draw any part of the page yourself, such as `mermaid` code blocks
-as diagrams, and make themes in code. See the
-[library guide](docs/library.md) and the
+as diagrams, and make themes in code. See the [examples](examples), the
+[library guide](docs/library.md), and the
 [API](https://pkg.go.dev/github.com/ahm3tj4f/folio).
 
 ## Build from source
