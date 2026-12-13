@@ -527,3 +527,32 @@ func TestSpacing(t *testing.T) {
 		}
 	}
 }
+
+// TestParagraphIndent checks that the first line of a paragraph that
+// follows another one moves to the right, and no other first line does.
+func TestParagraphIndent(t *testing.T) {
+	theme, err := DefaultTheme(Dark).Patch([]byte(`{"layout": {"paragraph_indent": 3, "paragraph_spacing": 0}, "h2": {"rule": "none"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const doc = "## Part\n\nThe first paragraph has no indent.\n\nThe second one has an indent, and its next lines do not.\n\n- A list item.\n\nA paragraph after a list.\n"
+	out, err := RenderString(doc, WithTheme(theme), WithColorProfile(NoTTY), WithWidth(30))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `## Part
+
+The first paragraph has no
+indent.
+   The second one has an
+indent, and its next lines do
+not.
+
+• A list item.
+
+A paragraph after a list.
+`
+	if out != want {
+		t.Errorf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}

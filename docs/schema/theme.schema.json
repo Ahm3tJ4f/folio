@@ -1118,6 +1118,12 @@
           "minimum": 0,
           "type": "integer"
         },
+        "paragraph_indent": {
+          "description": "How far the first line of a paragraph that follows another paragraph is moved to the right, in cells. The default is 0.",
+          "maximum": 16,
+          "minimum": 0,
+          "type": "integer"
+        },
         "paragraph_spacing": {
           "description": "The number of blank lines between two paragraphs. The default is 1. Books use 0, with paragraph_indent.",
           "maximum": 8,

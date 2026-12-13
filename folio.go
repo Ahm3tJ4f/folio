@@ -345,7 +345,7 @@ func (l *layout) block(n ast.Node, f frame) []line {
 	case *ast.Heading:
 		return l.heading(n, f)
 	case *ast.Paragraph, *ast.TextBlock:
-		return l.set(l.inlineText(n.FirstChild(), f.base), f, AlignLeft, l.doc.lineOf(n))
+		return l.paragraph(n, f)
 	case *ast.Blockquote:
 		return l.blockquote(n, f)
 	case *ast.List:
@@ -369,6 +369,32 @@ func (l *layout) block(n ast.Node, f frame) []line {
 	default:
 		return l.unknownBlock(n, f)
 	}
+}
+
+// paragraph sets a paragraph, or the text of an item of a tight list. The
+// first line of a paragraph that follows another one has the indent of
+// the layout, as in a book.
+func (l *layout) paragraph(n ast.Node, f frame) []line {
+	t := l.inlineText(n.FirstChild(), f.base)
+	_, isParagraph := n.(*ast.Paragraph)
+	_, afterParagraph := previousBlock(n).(*ast.Paragraph)
+	if indent := min(l.theme.Layout.ParagraphIndent, f.width/4); isParagraph && afterParagraph && indent > 0 &&
+		len(t.atoms) > 0 && t.atoms[0].kind == atomWord {
+		// The indent and the first word go to a line together.
+		t.atoms[0].glue = true
+		t.atoms = append([]atom{{text: strings.Repeat(" ", indent), width: indent, style: cstyle{bg: f.base.bg}}}, t.atoms...)
+	}
+	return l.set(t, f, AlignLeft, l.doc.lineOf(n))
+}
+
+// previousBlock returns the block before n that shows on the page, or nil
+// if there is none. The definitions of links show nothing.
+func previousBlock(n ast.Node) ast.Node {
+	prev := n.PreviousSibling()
+	for prev != nil && prev.Kind() == ast.KindLinkReferenceDefinition {
+		prev = prev.PreviousSibling()
+	}
+	return prev
 }
 
 // unknownBlock sets a block of a kind that folio does not know, such as

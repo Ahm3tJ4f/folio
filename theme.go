@@ -110,6 +110,7 @@ type LayoutStyle struct {
 
 	BlockSpacing     int `json:"block_spacing" min:"0" max:"8" desc:"The number of blank lines between blocks, such as a paragraph and a list, and between the items of a loose list. Headings have space_before and space_after. The default is 1."`
 	ParagraphSpacing int `json:"paragraph_spacing" min:"0" max:"8" desc:"The number of blank lines between two paragraphs. The default is 1. Books use 0, with paragraph_indent."`
+	ParagraphIndent  int `json:"paragraph_indent" min:"0" max:"16" desc:"How far the first line of a paragraph that follows another paragraph is moved to the right, in cells. The default is 0."`
 }
 
 // An InlineStyle is the style of a piece of text in a line, with text
