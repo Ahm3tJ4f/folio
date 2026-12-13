@@ -63,18 +63,18 @@ expect.
 
 ## Themes
 
-The themes come from the [Zed](https://zed.dev) editor: Catppuccin, Tokyo
-Night, Gruvbox, GitHub, One, Dracula, Ayu, Nightfox, and many more. Press
-`T` and try them on the page that you are reading.
+Folio has 71 themes: Catppuccin, Tokyo Night, Gruvbox, GitHub, One,
+Dracula, Ayu, Nightfox, and many more. Press `T` and try them on the page
+that you are reading.
 
 <p align="center">
   <img src="docs/images/picker.svg" alt="The list of themes: the page takes each theme as you move through the list" width="820">
 </p>
 
 ```sh
-folio themes                     # every theme, with its colors
-folio -t tokyo-night README.md   # read in one
-folio themes import theme.json   # bring any other Zed theme
+folio themes                          # every theme, with its colors
+folio -t tokyo-night README.md        # read in one
+folio themes new mine --from dracula  # start your own
 ```
 
 A theme file can extend another theme and change only what you want:
@@ -147,19 +147,6 @@ as diagrams, and make themes in code. See the
 [library guide](docs/library.md) and the
 [API](https://pkg.go.dev/github.com/ahm3tj4f/folio).
 
-## Fast
-
-Folio lays out the page itself. On an Apple M4 Pro, it prints a 500 KB
-document in 0.05 s with 53 MB of memory. Glow takes 2.3 s and 201 MB for
-the same file.
-
-## Settings
-
-`folio config init` writes a config file, and `folio config` shows each
-setting and where it comes from. A flag wins over an environment variable,
-and an environment variable wins over the file. The
-[command reference](docs/cli.md) has all of them.
-
 ## Build from source
 
 ```sh
@@ -175,8 +162,8 @@ and `task dist -- v0.1.0` builds the release archives. A tag such as
 
 ## Credits
 
-The themes are converted from the Zed themes of their authors, and the
-default theme is [Flexoki](https://stephango.com/flexoki) by Steph Ango.
+Each theme credits the author of its design, and the default theme is
+[Flexoki](https://stephango.com/flexoki) by Steph Ango.
 Folio reads markdown with [goldmark](https://github.com/yuin/goldmark),
 colors code with [Chroma](https://github.com/alecthomas/chroma), and runs
 the pager on [Bubble Tea](https://github.com/charmbracelet/bubbletea).
