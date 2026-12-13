@@ -168,6 +168,8 @@ theme file, so it can change any part of the page:
 | Tables                          | `table.border`, `table.header`, `table.expand`            |
 | Code                            | `code_block.line_numbers`, `code_block.wrap`, `code`, `syntax.keyword` |
 | Links, rules, and the pager     | `link`, `link_url`, `rule.glyph`, `pager.match`, ...      |
+| Margins, spacing, and justified text | `layout.align`, `layout.margin`, `layout.paragraph_spacing`, `layout.paragraph_indent`, `layout.justify`, `h2.space_after` |
+| The width of the column         | The setting `width`: `folio config set width 70`          |
 
 `folio themes reference` prints every key, with the values that it takes.
 

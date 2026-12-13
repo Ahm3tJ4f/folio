@@ -45,13 +45,21 @@ Or set it yourself:
 ```sh
 folio style set h2.color=blue h2.uppercase=true table.border=rounded
 folio style set 'list.bullets=["▸","–"]' code_block.line_numbers=true
+folio style set layout.justify=true layout.paragraph_indent=3 layout.paragraph_spacing=0
+folio config set width 64             # the widest column of text
 folio style reset h2                  # take a part back
 folio themes reference                # every part that you can change
 ```
 
 Your style sits on top of every theme, so it stays when you change the
 theme. Headings, lists, quotes, alerts, tables, code, links, and the pager
-each have keys for their colors, marks, rules, borders, and space.
+each have keys for their colors, marks, rules, borders, and space. The
+layout sets the margins, the space between paragraphs, indented
+paragraphs, and justified text, so a page can read like a book.
+
+All of it lives in one file, `~/.config/folio/config.json`, which every
+run of folio reads: the pager, the viewer that your agent shows documents
+in, and the plain text that folio prints in a pipe.
 
 ## Read
 

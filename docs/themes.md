@@ -47,6 +47,9 @@ Because the styles refer to the palette, a change to one color of the
 palette changes all the parts that use it. Thus, a new theme often needs
 only a new palette.
 
+The key `layout` sets how the text sits on the screen. See
+[The layout](#the-layout).
+
 ### The palette
 
 | Name        | Use                                                            |
@@ -78,6 +81,38 @@ A color can be:
 
 Folio changes each color to the colors that the terminal can show. A
 terminal with 256 colors gets the nearest of the 256 colors.
+
+### The layout
+
+The key `layout` sets the place of the text on the screen, and the space
+around it and in it:
+
+| Key                 | Value              | Default  | Result                                              |
+| ------------------- | ------------------ | -------- | --------------------------------------------------- |
+| `align`             | `center` or `left` | `center` | Where the column of text is on a wide screen.       |
+| `margin`            | 0 to 40            | 3        | The least space beside the column, in cells.         |
+| `margin_top`        | 0 to 20            | 0        | Blank lines above the page.                          |
+| `margin_bottom`     | 0 to 20            | 0        | Blank lines below the page.                          |
+| `block_spacing`     | 0 to 8             | 1        | Blank lines between blocks, and between the items of a loose list. |
+| `paragraph_spacing` | 0 to 8             | 1        | Blank lines between two paragraphs.                  |
+| `paragraph_indent`  | 0 to 16            | 0        | The indent of the first line of a paragraph that follows a paragraph. |
+| `justify`           | `true` or `false`  | `false`  | Stretch the lines of paragraphs to both edges.       |
+
+Each heading has `space_before` and `space_after` too: the blank lines
+above and below it. The width of the column is not a part of the theme.
+It is the setting `width`: `folio config set width 70`.
+
+This layout sets a page like the page of a book:
+
+```jsonc
+{
+  "layout": { "justify": true, "paragraph_indent": 3, "paragraph_spacing": 0 }
+}
+```
+
+A justified line never gets spaces wider than three cells. A line that
+needs more, such as a short line before a long address, keeps its length.
+The spaces in code keep their width too.
 
 ## Make a theme
 
