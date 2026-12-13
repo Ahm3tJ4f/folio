@@ -58,18 +58,32 @@ open, the server opens it in a new pane.`,
 	}
 }
 
+// str returns the JSON schema of a string argument.
+func str(desc string) map[string]any {
+	return map[string]any{"type": "string", "description": desc}
+}
+
+// boolean returns the JSON schema of a boolean argument.
+func boolean(desc string) map[string]any {
+	return map[string]any{"type": "boolean", "description": desc}
+}
+
+// integer returns the JSON schema of an integer argument.
+func integer(desc string) map[string]any {
+	return map[string]any{"type": "integer", "description": desc}
+}
+
+// object returns the JSON schema of an object with the properties.
+func object(required []string, props map[string]any) map[string]any {
+	schema := map[string]any{"type": "object", "properties": props}
+	if len(required) > 0 {
+		schema["required"] = required
+	}
+	return schema
+}
+
 // mcpTools returns the tools of the server.
 func mcpTools() []mcpTool {
-	str := func(desc string) map[string]any { return map[string]any{"type": "string", "description": desc} }
-	boolean := func(desc string) map[string]any { return map[string]any{"type": "boolean", "description": desc} }
-	integer := func(desc string) map[string]any { return map[string]any{"type": "integer", "description": desc} }
-	object := func(required []string, props map[string]any) map[string]any {
-		schema := map[string]any{"type": "object", "properties": props}
-		if len(required) > 0 {
-			schema["required"] = required
-		}
-		return schema
-	}
 	section := str(`A heading: its text, its slug ("#usage"), or a path ("Install > macOS").`)
 
 	return []mcpTool{
