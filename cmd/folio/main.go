@@ -475,7 +475,7 @@ func init() {
 	f.BoolVar(&flags.paper, "paper", false, "print the page on the paper color of the theme")
 
 	registerCompletions()
-	rootCmd.AddCommand(showCmd(), viewerCmd(), themesCmd(), outlineCmd(), infoCmd(), linksCmd(), codeCmd(), grepCmd(), configCmd(), styleCmd(), agentsCmd(), mcpCmd(), manCmd())
+	rootCmd.AddCommand(showCmd(), viewerCmd(), themesCmd(), outlineCmd(), infoCmd(), linksCmd(), codeCmd(), grepCmd(), configCmd(), styleCmd(), agentsCmd(), manCmd())
 }
 
 // registerCompletions tells the shell what the values of the flags can be.

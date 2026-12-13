@@ -16,8 +16,8 @@ import (
 // can change it for the user without a theme file of its own.
 
 // readStyle returns the style of the config file, as a JSON object. It
-// reads the file each time, because a viewer or an MCP server runs for a
-// long time and the file can change.
+// reads the file each time, because the file can change while a command
+// such as the viewer runs.
 func readStyle() (map[string]any, error) {
 	data, err := os.ReadFile(configFile())
 	if errors.Is(err, fs.ErrNotExist) {
