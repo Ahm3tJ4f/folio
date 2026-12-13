@@ -47,7 +47,7 @@ linters:
         linters:
           - noctx
       # These files hold tables of themes and of syntax names.
-      - path: '^(compile|convert|schema|theme)\.go$|^cmd/folio/mcp\.go$'
+      - path: '^(compile|convert|schema|theme)\.go$|^cmd/folio/mcp_cmd\.go$'
         linters:
           - goconst
     generated: lax
