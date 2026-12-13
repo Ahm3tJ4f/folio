@@ -70,7 +70,10 @@
 //	}
 //
 // [Theme.Patch] changes a theme in code in the same way, and [AddThemeDir]
-// adds the theme files of a directory to the list of themes.
+// adds the theme files of a directory to the list of themes. Add the
+// directory again after its files change, to read them again.
+// [ThemeReference] and [ThemeSchema] describe every key of a theme file,
+// for people and for programs, such as coding agents, that write themes.
 //
 // # Extensions
 //
