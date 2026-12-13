@@ -96,8 +96,19 @@ common HTML elements of README files.
 | `?`                             | Help                                       |
 | `q`                             | Quit                                       |
 
+The pager scrolls as the full-screen mode of [pi](https://pi.dev) does:
+
+- In a local terminal on macOS, each event of the wheel or the trackpad
+  scrolls one line. macOS makes the scroll faster when you move faster.
+- In other terminals, and over ssh, the scroll follows the speed of the
+  wheel. One notch scrolls one line, and a fast spin scrolls up to six
+  lines for each notch.
+- Hold alt while you turn the wheel to scroll five times as far.
+- A page down keeps the last 4 lines of the page on the screen, so you do
+  not lose your place. A page up does the same.
+
 The pager uses the mouse, so that the wheel can scroll. It selects text
-as the full-screen mode of [pi](https://pi.dev) does:
+as pi does too:
 
 - A click selects nothing.
 - A drag selects text, from the character where you pressed the button
