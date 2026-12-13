@@ -20,6 +20,15 @@ const (
 	configFileName = "config.json"
 	themesDirName  = "themes"
 
+	// The keys of the config file.
+	keyTheme      = "theme"
+	keyDarkTheme  = "dark_theme"
+	keyLightTheme = "light_theme"
+	keyWidth      = "width"
+	keyMouse      = "mouse"
+	keyLinks      = "links"
+	keyStyle      = "style"
+
 	themeAuto  = "auto"  // the theme that suits the system
 	themeDark  = "dark"  // the dark theme of the settings
 	themeLight = "light" // the light theme of the settings
@@ -115,7 +124,12 @@ func (s *settings) readFile(path string) error {
 	if err != nil {
 		return fmt.Errorf("unable to read the config file: %w", err)
 	}
+	return s.readData(data, path)
+}
 
+// readData changes the settings to what the data of the config file at
+// the path says.
+func (s *settings) readData(data []byte, path string) error {
 	// A key that folio does not know is probably a typing error. The
 	// standard decoder would skip it without a word.
 	var keys map[string]json.RawMessage
@@ -199,13 +213,13 @@ func (s *settings) readFlags(flags *pflag.FlagSet) error {
 	var err error
 	flags.Visit(func(f *pflag.Flag) {
 		switch f.Name {
-		case "theme":
+		case keyTheme:
 			s.Theme = f.Value.String()
-		case "width":
-			s.Width, err = flags.GetInt("width")
-		case "mouse":
-			s.Mouse, err = flags.GetBool("mouse")
-		case "links":
+		case keyWidth:
+			s.Width, err = flags.GetInt(keyWidth)
+		case keyMouse:
+			s.Mouse, err = flags.GetBool(keyMouse)
+		case keyLinks:
 			s.Links = folio.LinkMode(f.Value.String())
 		}
 	})
@@ -225,6 +239,84 @@ func (s *settings) validate() error {
 	default:
 		return fmt.Errorf("links must be %q, %q, or %q, got %q",
 			folio.LinksInline, folio.LinksHyperlink, folio.LinksHidden, s.Links)
+	}
+	return nil
+}
+
+// check checks the settings, and that each theme that they name can be
+// read with the style laid over it.
+func (s *settings) check() error {
+	if err := s.validate(); err != nil {
+		return err
+	}
+	names := []string{s.DarkTheme, s.LightTheme}
+	switch s.Theme {
+	case themeAuto, themeDark, themeLight, "":
+	default:
+		names = append(names, s.Theme)
+	}
+	for _, name := range names {
+		theme, err := s.loadTheme(name)
+		if err != nil {
+			return err
+		}
+		if _, err := folio.New(folio.WithTheme(theme)); err != nil {
+			return fmt.Errorf("theme %s: %w", name, err)
+		}
+	}
+	return nil
+}
+
+// setConfig writes the value to the key of the config file, and keeps the
+// rest of the file as it is, with its comments. Without a config file, it
+// starts from the one that "folio config init" writes. It checks the new
+// settings first, so a bad value never gets into the file.
+func setConfig(key string, value any) error {
+	file := configFile()
+	data, err := os.ReadFile(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		data = []byte(defaultConfigFile)
+	} else if err != nil {
+		return fmt.Errorf("unable to read the config file: %w", err)
+	}
+	if data, err = jsonc.Set(data, key, value); err != nil {
+		return fmt.Errorf("unable to change %s: %w", file, err)
+	}
+	s := defaultSettings()
+	if err := s.readData(data, file); err != nil {
+		return err
+	}
+	if err := s.check(); err != nil {
+		return err
+	}
+	return writeFileAtomic(file, data)
+}
+
+// writeFileAtomic writes the file through a temporary file in the same
+// directory, so a program that reads the file never sees half of it.
+func writeFileAtomic(file string, data []byte) error {
+	dir := filepath.Dir(file)
+	if err := os.MkdirAll(dir, 0o755); err != nil { //nolint:gosec // the config directory
+		return fmt.Errorf("unable to make %s: %w", dir, err)
+	}
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(file)+".*")
+	if err != nil {
+		return fmt.Errorf("unable to write %s: %w", file, err)
+	}
+	defer os.Remove(tmp.Name()) //nolint:errcheck // gone after the rename
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("unable to write %s: %w", file, err)
+	}
+	if err := tmp.Chmod(0o644); err != nil {
+		_ = tmp.Close()
+		return fmt.Errorf("unable to write %s: %w", file, err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("unable to write %s: %w", file, err)
+	}
+	if err := os.Rename(tmp.Name(), file); err != nil {
+		return fmt.Errorf("unable to write %s: %w", file, err)
 	}
 	return nil
 }

@@ -310,6 +310,49 @@ func TestConfigInit(t *testing.T) {
 	}
 }
 
+// TestConfigSet checks that "folio config set" changes one setting, keeps
+// the comments of the file, and refuses a bad value.
+func TestConfigSet(t *testing.T) {
+	dir := t.TempDir()
+	env := []string{"FOLIO_CONFIG_DIR=" + dir}
+	file := filepath.Join(dir, "config.json")
+
+	for _, args := range [][]string{{"theme", "dracula"}, {"width", "90"}, {"mouse", "false"}} {
+		if r := runEnv(t, "", env, append([]string{"config", "set"}, args...)...); r.code != 0 {
+			t.Fatalf("config set %v: %s", args, r.stderr)
+		}
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "// The widest that the text column gets") {
+		t.Errorf("expected the comments of the config file, got:\n%s", data)
+	}
+	s := defaultSettings()
+	if err := s.readFile(file); err != nil {
+		t.Fatal(err)
+	}
+	if s.Theme != "dracula" || s.Width != 90 || s.Mouse {
+		t.Errorf("expected the new settings, got %+v", s)
+	}
+
+	for args, want := range map[[2]string]string{
+		{"theme", "dracla"}: `Did you mean "dracula"?`,
+		{"widht", "90"}:     `Did you mean "width"?`,
+		{"width", "wide"}:   "must be a number",
+		{"links", "maybe"}:  "links must be",
+	} {
+		r := runEnv(t, "", env, "config", "set", args[0], args[1])
+		if r.code == 0 || !strings.Contains(r.stderr, want) {
+			t.Errorf("config set %v: expected an error with %q, got %d: %s", args, want, r.code, r.stderr)
+		}
+	}
+	if after, _ := os.ReadFile(file); !bytes.Equal(after, data) {
+		t.Error("expected a bad value to leave the config file as it was")
+	}
+}
+
 // TestParseLines checks the ranges of lines that --lines takes.
 func TestParseLines(t *testing.T) {
 	for s, want := range map[string][2]int{

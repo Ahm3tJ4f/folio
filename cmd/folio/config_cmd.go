@@ -1,10 +1,14 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"strconv"
+	"strings"
 
 	"github.com/ahm3tj4f/folio"
+	"github.com/ahm3tj4f/folio/internal/suggest"
 	"github.com/spf13/cobra"
 )
 
@@ -124,6 +128,82 @@ directory of $XDG_CONFIG_HOME, or in ~/.config/folio. It can have comments.`,
 		},
 	}
 	init.Flags().BoolVar(&force, "force", false, "write over a file that exists")
-	cmd.AddCommand(init)
+	cmd.AddCommand(init, configSetCmd())
 	return cmd
+}
+
+// configSetCmd returns the command that changes one setting in the config
+// file.
+func configSetCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "set KEY VALUE",
+		Short: "Change a setting in the config file",
+		Long: `Change a setting in the config file, and keep the rest of the file with
+its comments. Without a config file, it writes one first.
+
+The keys are theme, dark_theme, light_theme, width, mouse, and links. To
+change the style, use "folio style set".
+
+Folio checks the new settings before it writes them. A pager or a viewer
+that is open takes the change at once.`,
+		Example: `  folio config set theme tokyo-night
+  folio config set dark_theme catppuccin-mocha
+  folio config set width 90
+  folio config set links hyperlink`,
+		Args: cobra.ExactArgs(2),
+		ValidArgsFunction: func(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
+			switch len(args) {
+			case 0:
+				return settingNames, cobra.ShellCompDirectiveNoFileComp
+			case 1:
+				switch args[0] {
+				case keyTheme, keyDarkTheme, keyLightTheme:
+					return completeThemes(nil, nil, "")
+				case keyMouse:
+					return []string{"true", "false"}, cobra.ShellCompDirectiveNoFileComp
+				case keyLinks:
+					return []string{string(folio.LinksInline), string(folio.LinksHyperlink), string(folio.LinksHidden)}, cobra.ShellCompDirectiveNoFileComp
+				}
+			}
+			return nil, cobra.ShellCompDirectiveNoFileComp
+		},
+		RunE: func(_ *cobra.Command, args []string) error {
+			value, err := settingValue(args[0], args[1])
+			if err != nil {
+				return err
+			}
+			return setConfig(args[0], value)
+		},
+	}
+}
+
+// settingNames are the keys that "folio config set" changes.
+var settingNames = []string{keyTheme, keyDarkTheme, keyLightTheme, keyWidth, keyMouse, keyLinks}
+
+// settingValue returns the value of the text for the key of the config
+// file.
+func settingValue(key, text string) (any, error) {
+	switch key {
+	case keyTheme, keyDarkTheme, keyLightTheme, keyLinks:
+		return text, nil
+	case keyWidth:
+		width, err := strconv.Atoi(text)
+		if err != nil {
+			return nil, fmt.Errorf("the width must be a number, got %q", text)
+		}
+		return width, nil
+	case keyMouse:
+		mouse, err := strconv.ParseBool(text)
+		if err != nil {
+			return nil, fmt.Errorf("mouse must be true or false, got %q", text)
+		}
+		return mouse, nil
+	case keyStyle:
+		return nil, errors.New(`use "folio style set" to change the style`)
+	}
+	msg := fmt.Sprintf("unknown key %q: use one of %s", key, strings.Join(settingNames, ", "))
+	if hint := suggest.Closest(key, settingNames); hint != "" {
+		msg = fmt.Sprintf("unknown key %q. Did you mean %q?", key, hint)
+	}
+	return nil, errors.New(msg)
 }
