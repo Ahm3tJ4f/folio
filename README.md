@@ -157,8 +157,9 @@ go run ./cmd/folio README.md
 
 The [Taskfile](Taskfile.yaml) has the other jobs: `task test`, `task lint`,
 `task assets` draws the pictures of this README again from the real pager,
-and `task dist -- v0.1.0` builds the release archives. A tag such as
-`v0.1.0` makes GitHub Actions publish a release.
+and `task snapshot` builds the archives of a release with
+[GoReleaser](https://goreleaser.com). A tag such as `v0.2.0` makes GitHub
+Actions publish a release.
 
 ## Credits
 
