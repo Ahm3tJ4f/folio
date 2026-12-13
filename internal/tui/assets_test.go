@@ -253,49 +253,77 @@ func (s *shell) screen(paper, ink string) *termsvg.Screen {
 	return sc
 }
 
+// A split is a picture of two panes: the shell of an agent on the left,
+// and the pager on the right.
+type split struct {
+	r      *recorder
+	sh     *shell
+	left   int
+	frames []termsvg.Frame
+
+	paper, ink                   string
+	prompt, plain, muted, border termsvg.Style
+}
+
+// newSplit returns a split with a shell of the width beside the pager of
+// the recorder. The shell starts with a prompt.
+func newSplit(r *recorder, left int) *split {
+	s := &split{
+		r: r, sh: &shell{w: left - 2, h: r.h}, left: left,
+		paper: r.color("paper"), ink: r.color("text"),
+		prompt: termsvg.Style{Fg: r.color("accent"), Bold: true},
+		plain:  termsvg.Style{Fg: r.color("text")},
+		muted:  termsvg.Style{Fg: r.color("muted")},
+		border: termsvg.Style{Fg: r.color("faint")},
+	}
+	s.sh.add(shellRun{"❯ ", s.prompt})
+	return s
+}
+
+// shot keeps both panes as a frame that shows for the time, with the note
+// below the picture.
+func (s *split) shot(d time.Duration, note string) {
+	sc := termsvg.Blank(s.left+1+s.r.w, s.r.h, s.paper, s.ink)
+	sc.Put(1, 0, s.sh.screen(s.paper, s.ink))
+	for y := range s.r.h {
+		sc.Write(s.left, y, "│", s.border)
+	}
+	sc.Put(s.left+1, 0, s.r.screen())
+	s.frames = append(s.frames, termsvg.Frame{Screen: sc, Duration: d, Note: note})
+}
+
+// command types a command at the prompt, a few characters at a time.
+func (s *split) command(cmd, note string) {
+	sh := s.sh
+	if n := len(sh.lines); n == 0 || len(sh.lines[n-1]) != 1 || sh.lines[n-1][0].text != "❯ " {
+		sh.add(shellRun{"❯ ", s.prompt})
+	}
+	at := len(sh.lines) - 1
+	for i := 0; i < len(cmd); i += 6 {
+		sh.lines = sh.lines[:at]
+		sh.add(shellRun{"❯ ", s.prompt}, shellRun{cmd[:min(i+6, len(cmd))], s.plain})
+		s.shot(60*time.Millisecond, note)
+	}
+	sh.lines = sh.lines[:at]
+	sh.add(shellRun{"❯ ", s.prompt}, shellRun{cmd, s.plain})
+}
+
+// heredoc types the lines of a here document, one at a time.
+func (s *split) heredoc(lines []string, note string) {
+	for _, l := range lines {
+		s.sh.add(shellRun{"> ", s.muted}, shellRun{l, s.plain})
+		s.shot(90*time.Millisecond, note)
+	}
+}
+
 // assetAgents shows an agent that shows a plan in the viewer, adds to it,
 // scrolls the viewer, and reads what the user selected.
 func assetAgents(t *testing.T) {
 	const left, right, h = 44, 64, 24
 	r := newRecorder(t, nil, "", right, h)
-	paper, ink := r.color("paper"), r.color("text")
-	prompt := termsvg.Style{Fg: r.color("accent"), Bold: true}
-	plain := termsvg.Style{Fg: ink}
-	muted := termsvg.Style{Fg: r.color("muted")}
-	border := termsvg.Style{Fg: r.color("faint")}
-	sh := &shell{w: left - 2, h: h}
-
-	var frames []termsvg.Frame
-	shot := func(d time.Duration, note string) {
-		sc := termsvg.Blank(left+1+right, h, paper, ink)
-		sc.Put(1, 0, sh.screen(paper, ink))
-		for y := range h {
-			sc.Write(left, y, "│", border)
-		}
-		sc.Put(left+1, 0, r.screen())
-		frames = append(frames, termsvg.Frame{Screen: sc, Duration: d, Note: note})
-	}
-	// command types a command at the prompt, a few characters at a time.
-	sh.add(shellRun{"❯ ", prompt})
-	command := func(cmd, note string) {
-		if n := len(sh.lines); n == 0 || len(sh.lines[n-1]) != 1 || sh.lines[n-1][0].text != "❯ " {
-			sh.add(shellRun{"❯ ", prompt})
-		}
-		at := len(sh.lines) - 1
-		for i := 0; i < len(cmd); i += 6 {
-			sh.lines = sh.lines[:at]
-			sh.add(shellRun{"❯ ", prompt}, shellRun{cmd[:min(i+6, len(cmd))], plain})
-			shot(60*time.Millisecond, note)
-		}
-		sh.lines = sh.lines[:at]
-		sh.add(shellRun{"❯ ", prompt}, shellRun{cmd, plain})
-	}
-	heredoc := func(lines []string, note string) {
-		for _, l := range lines {
-			sh.add(shellRun{"> ", muted}, shellRun{l, plain})
-			shot(90*time.Millisecond, note)
-		}
-	}
+	s := newSplit(r, left)
+	sh, shot, command, heredoc := s.sh, s.shot, s.command, s.heredoc
+	prompt, plain, muted := s.prompt, s.plain, s.muted
 
 	plan := asset(t, "plan.md")
 	shot(1400*time.Millisecond, "")
@@ -343,13 +371,13 @@ func assetAgents(t *testing.T) {
 	note = "the agent reads what you selected"
 	command("folio viewer status", note)
 	// The lines of "folio viewer status", as it prints them.
-	s := r.m.status()
-	sh.add(shellRun{"theme", muted}, shellRun{"  " + s.Theme, plain})
-	for _, d := range s.Documents {
+	st := r.m.status()
+	sh.add(shellRun{"theme", muted}, shellRun{"  " + st.Theme, plain})
+	for _, d := range st.Documents {
 		sh.add(shellRun{"› ", prompt}, shellRun{d.ID, termsvg.Style{Fg: r.color("strong"), Bold: true}},
 			shellRun{"  " + d.Title + "  ", plain}, shellRun{fmt.Sprintf("%d lines", d.Lines), muted})
 	}
-	v := s.View
+	v := st.View
 	sh.add(shellRun{"view ", muted}, shellRun{fmt.Sprintf("  lines %d to %d, %d%%, in %s", v.FirstLine, v.LastLine, v.Percent, strings.Join(v.Section, " > ")), plain})
 	sh.add(shellRun{"selected", muted}, shellRun{"  " + v.Selection, plain})
 	sh.add(shellRun{"❯ ", prompt})
@@ -358,7 +386,7 @@ func assetAgents(t *testing.T) {
 	write(t, "agents.svg", termsvg.Picture{
 		Title:    "agent  ·  folio viewer",
 		Label:    "An agent shows a plan in the folio viewer, adds results to it, and reads the line that the user selected",
-		Frames:   frames,
+		Frames:   s.frames,
 		FontSize: 12,
 	})
 }
