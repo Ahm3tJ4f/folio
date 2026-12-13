@@ -153,15 +153,9 @@ func mcpTools() []mcpTool {
 // mcpSend sends the request to the viewer, and returns its answer as
 // JSON. If launch is set and no viewer is open, it opens one.
 func mcpSend(req remote.Request, launch bool) (string, error) {
-	name := viewerName()
-	resp, err := remote.Send(name, req)
-	if errors.Is(err, remote.ErrNoViewer) && launch {
-		if err = launchViewer(name); err == nil {
-			resp, err = remote.Send(name, req)
-		}
-	}
+	resp, err := sendToViewer(req, launch)
 	if err != nil {
-		return "", err //nolint:wrapcheck // the error of the viewer
+		return "", err
 	}
 	data, err := json.MarshalIndent(resp, "", "  ")
 	if err != nil {

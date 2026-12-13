@@ -134,3 +134,19 @@ func shellQuote(arg string) string {
 	}
 	return "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
 }
+
+// sendToViewer sends the request to the viewer, and returns its answer.
+// If launch is set and no viewer is open, it opens one first.
+func sendToViewer(req remote.Request, launch bool) (remote.Response, error) {
+	name := viewerName()
+	resp, err := remote.Send(name, req)
+	if errors.Is(err, remote.ErrNoViewer) && launch {
+		if err = launchViewer(name); err == nil {
+			resp, err = remote.Send(name, req)
+		}
+	}
+	if err != nil {
+		return resp, err //nolint:wrapcheck // the error of the viewer
+	}
+	return resp, nil
+}

@@ -94,18 +94,12 @@ func showSource(ctx context.Context, args []string) (*source, error) {
 // the ID of the document, or the status of the viewer. If launch is set
 // and no viewer is open, it opens one.
 func sendAndReport(req remote.Request, launch bool) error {
-	name := viewerName()
-	resp, err := remote.Send(name, req)
-	if errors.Is(err, remote.ErrNoViewer) && launch && !noLaunch {
-		if err = launchViewer(name); err == nil {
-			resp, err = remote.Send(name, req)
-		}
-	}
+	resp, err := sendToViewer(req, launch && !noLaunch)
 	if errors.Is(err, remote.ErrNoViewer) {
 		return fmt.Errorf("%w. Open one with \"folio viewer\" in a terminal", err)
 	}
 	if err != nil {
-		return err //nolint:wrapcheck // the error of the viewer
+		return err
 	}
 
 	if flags.json {
