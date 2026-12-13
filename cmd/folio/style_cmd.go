@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"fmt"
 	"io"
 	"os"
@@ -12,6 +13,12 @@ import (
 
 // sampleID is the ID of the sample document in the viewer.
 const sampleID = "style-sample"
+
+// styleSample is the document that shows a style: it has an element of
+// each kind, and names the keys of the style that change each one.
+//
+//go:embed style-sample.md
+var styleSample string
 
 // styleCmd returns the command that prints the style of the config file,
 // with the commands that change it below it.
@@ -132,15 +139,14 @@ they are.`,
 	}
 }
 
-// showSampleIf shows the sample document in the viewer, if show is set.
-// The sample has an element of each kind, so the user sees the whole
-// style.
+// showSampleIf shows the sample document in the viewer, if show is set,
+// so the user sees the whole style.
 func showSampleIf(show bool) error {
 	if !show {
 		return nil
 	}
 	_, err := sendToViewer(remote.Request{
-		Cmd: remote.CmdShow, ID: sampleID, Title: "Style sample", Markdown: string(sample),
+		Cmd: remote.CmdShow, ID: sampleID, Markdown: styleSample,
 	}, !noLaunch)
 	if err != nil {
 		return fmt.Errorf("unable to show the sample: %w", err)
