@@ -40,6 +40,7 @@ folio style                                    # the style of the user, as JSON
 folio themes reference                         # every key: its values, and what it does
 folio style set h2.color=orange h2.rule=below  # change keys
 folio style set table.border=rounded 'list.bullets=["▸","–"]'
+folio style set layout.justify=true layout.paragraph_indent=3 layout.paragraph_spacing=0
 folio style reset h2.rule                      # remove keys
 folio config set theme tokyo-night             # the theme
 folio config set width 90                      # the widest column of text
@@ -55,6 +56,11 @@ folio config set width 90                      # the widest column of text
 - A color is a name of the palette, such as `accent`, `muted`, or `red`, or
   a hex color, such as `#E0AF68`. Set `palette.accent` to change the color
   of all headings and markers at one time.
+- `layout` sets how the text sits on the screen: `align` (center or left),
+  `margin`, `margin_top`, `margin_bottom`, `block_spacing`,
+  `paragraph_spacing`, `paragraph_indent`, and `justify`. Each heading has
+  `space_before` and `space_after`. The width of the column is the setting
+  `width`: `folio config set width 70`.
 - For a whole new look, run `folio themes new NAME --from THEME`, edit the
   file that it prints, check it with `folio themes check`, and use it with
   `folio config set theme NAME`.

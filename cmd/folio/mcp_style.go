@@ -35,6 +35,8 @@ func styleTools() []mcpTool {
 				"bullet, or rounded tables. The style is a JSON merge patch over the style that they have: objects merge key by " +
 				"key, and null removes a key. It has the keys of a theme file, such as " +
 				`{"h2": {"color": "orange", "rule": "below"}, "list": {"bullets": ["▸", "–"]}, "palette": {"accent": "#E0AF68"}}. ` +
+				`The key layout sets the margins, the space between blocks and paragraphs, the indent of paragraphs, and justified text, ` +
+				`such as {"layout": {"justify": true, "paragraph_indent": 3, "paragraph_spacing": 0}}. ` +
 				"Colors are names of the palette (accent, red, muted, ...) or hex colors. Folio checks the style with each theme " +
 				"of the settings before it saves it, and an error names the bad key and the one that is most like it. " +
 				"The viewer shows the change at once. Call style_reference to see every key.",

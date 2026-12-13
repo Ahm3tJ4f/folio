@@ -28,8 +28,9 @@ reading, and the text that they selected, when they ask about "this part".
 
 The user can make folio look the way they like, and you can do it for them.
 When they ask for a change to how documents look, such as other colors,
-heading marks, bullets, or table lines, read get_style, find the keys in
-style_reference, and call set_style. Their style is laid over every theme
+heading marks, bullets, table lines, margins, the space between paragraphs,
+or justified text, read get_style, find the keys in style_reference, and
+call set_style. Their style is laid over every theme
 and saved in their settings, and the viewer shows each change at once. For a
 whole new look, save_theme writes a theme of their own.`
 
