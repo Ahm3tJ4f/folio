@@ -57,7 +57,10 @@ var (
 
 Folio shows a document in a pager when it writes to a terminal, and prints
 it as plain text when it writes to a pipe or a file. With no argument, it
-reads the README of the working directory, or stdin if markdown is piped in.`,
+reads the README of the working directory, or stdin if markdown is piped in.
+
+Make it yours with "folio style set": your style is laid over every theme,
+and the page that is open shows each change at once.`,
 		Example: `  folio README.md                    read a file in the pager
   folio docs                         read the README of a directory
   cat notes.md | folio               read from stdin
@@ -68,6 +71,7 @@ reads the README of the working directory, or stdin if markdown is piped in.`,
   folio outline README.md            list the headings
   folio info --json README.md        describe the document as JSON
   folio themes                       list the themes
+  folio style set h2.color=blue      change your style
   folio agents                       print the guide for coding agents`,
 		SilenceErrors:    true,
 		SilenceUsage:     true,
