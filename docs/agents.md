@@ -125,22 +125,26 @@ no other viewer has its name.
 
 ### The MCP server
 
-`folio mcp` gives the same functions as tools of the Model Context
-Protocol:
+The command line is the interface of folio. An agent that can run
+commands, such as Claude Code, needs nothing else.
 
-| Tool             | Function                                                    |
-| ---------------- | ----------------------------------------------------------- |
-| `show_document`  | Show a document, change it, or add to it.                   |
-| `viewer_status`  | Tell what the user reads and selects.                       |
-| `goto`           | Scroll to a section or a line.                              |
-| `set_theme`      | Change the theme. With `save`, keep it in the settings.     |
-| `list_themes`    | List the themes.                                            |
-| `close_document` | Take a document out of the viewer.                          |
-| `get_style`      | Read the style of the user, and the themes of the settings. |
-| `set_style`      | Change the style with a JSON merge patch.                   |
-| `reset_style`    | Remove keys from the style, or the whole style.             |
-| `style_reference`| Read every key of a theme file.                             |
-| `save_theme`     | Save a theme of the user's own, and use it.                 |
+`folio mcp` gives the same functions as tools of the Model Context
+Protocol, for agents that cannot run commands, such as a chat app on the
+desktop. Each tool does what a command does, with the same code:
+
+| Tool              | Command                                     |
+| ----------------- | ------------------------------------------- |
+| `show_document`   | `folio show`                                |
+| `viewer_status`   | `folio viewer status --json`                |
+| `goto`            | `folio viewer goto`                         |
+| `set_theme`       | `folio viewer theme`, and with `save`, `folio config set theme` |
+| `list_themes`     | `folio themes --json`                       |
+| `close_document`  | `folio viewer close`                        |
+| `get_style`       | `folio style`, and `folio config --json`    |
+| `set_style`       | `folio style set`                           |
+| `reset_style`     | `folio style reset`                         |
+| `style_reference` | `folio themes reference`                    |
+| `save_theme`      | `folio themes save --use`                   |
 
 ## Change how folio looks
 
@@ -182,6 +186,7 @@ theme file, so it can change any part of the page:
 | `folio style set ... --sample`            | Also show a sample document in the viewer.        |
 | `folio config set KEY VALUE`              | Change `theme`, `dark_theme`, `light_theme`, `width`, `mouse`, or `links`. |
 | `folio themes new NAME --from THEME`      | Start a theme of the user's own.                  |
+| `folio themes save NAME --use`            | Save a whole theme in JSON from stdin, and use it. |
 | `folio themes check`                      | Find problems in the themes of the user and in the style. |
 
 ### Safe changes

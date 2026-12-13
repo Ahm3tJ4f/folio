@@ -214,6 +214,7 @@ The viewer has all the keys of the pager, and these keys for documents:
 | `folio themes preview [NAME]...` | Show a sample document in each theme. `--all` shows all.      |
 | `folio themes show [NAME]`       | Print a theme as JSON. `--short` prints only the changes.     |
 | `folio themes new NAME`          | Write a new theme file. `--from NAME` sets the base theme.     |
+| `folio themes save NAME [FILE]`  | Check a whole theme in JSON, from a file or stdin, and save it. `--use` uses it. |
 | `folio themes check [NAME]...`   | Find problems in themes. Without a name, check your themes and your style. |
 | `folio themes reference`         | Print every key of a theme file.                               |
 | `folio themes schema`            | Print the JSON schema of theme files.                          |

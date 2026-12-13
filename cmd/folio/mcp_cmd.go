@@ -58,8 +58,9 @@ Add it to Claude Code with:
 
   claude mcp add folio -- folio mcp
 
-The tools work as "folio show" and "folio viewer" do. If the viewer is not
-open, the server opens it in a new pane.`,
+The tools work as the commands of folio do, with the same code. An agent
+that can run commands needs only the commands; the server is for agents
+that cannot. If the viewer is not open, the server opens it in a new pane.`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			return serveMCP(os.Stdin, os.Stdout)

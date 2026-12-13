@@ -61,9 +61,9 @@ folio config set width 90                      # the widest column of text
   `paragraph_spacing`, `paragraph_indent`, and `justify`. Each heading has
   `space_before` and `space_after`. The width of the column is the setting
   `width`: `folio config set width 70`.
-- For a whole new look, run `folio themes new NAME --from THEME`, edit the
-  file that it prints, check it with `folio themes check`, and use it with
-  `folio config set theme NAME`.
+- For a whole new look, save a theme of the user's own:
+  `folio themes save NAME --use` with the theme as JSON on stdin. Give it
+  `"extends": "THEME"` and set only what is different.
 
 ## Read markdown with folio
 

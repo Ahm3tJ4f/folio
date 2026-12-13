@@ -152,15 +152,17 @@ agent can change a document in place with `--id`, add to it with
 `folio viewer status` tells it which section you are on and what you
 selected, so "explain this part" means the part that you highlighted.
 
-To tell your agent about folio:
+To tell your agent about folio, add the short guide to the instructions
+of your project. The agent then uses the commands of folio, and needs
+nothing else:
 
 ```sh
-folio agents >> AGENTS.md           # a short guide, for any agent
-claude mcp add folio -- folio mcp   # or give it folio as MCP tools
+folio agents >> AGENTS.md
 ```
 
-Both tell the agent how to change your style too, so you can ask it for
-"rounded tables" and see them.
+The guide tells the agent how to change your style too, so you can ask it
+for "rounded tables" and see them. For an agent that cannot run commands,
+`folio mcp` gives the same functions as MCP tools.
 
 Folio also helps agents read long files a part at a time. `folio outline`,
 `folio -s "Install" --raw`, `folio grep` and `folio info --json` give the
