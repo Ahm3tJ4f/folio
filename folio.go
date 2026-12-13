@@ -384,7 +384,7 @@ func (l *layout) paragraph(n ast.Node, f frame) []line {
 		t.atoms[0].glue = true
 		t.atoms = append([]atom{{text: strings.Repeat(" ", indent), width: indent, style: cstyle{bg: f.base.bg}}}, t.atoms...)
 	}
-	return l.set(t, f, AlignLeft, l.doc.lineOf(n))
+	return l.set(t, f, l.textAlign(), l.doc.lineOf(n))
 }
 
 // previousBlock returns the block before n that shows on the page, or nil
@@ -654,7 +654,7 @@ func (l *layout) alert(n *ast.Blockquote, style *AlertStyle, rest ast.Node, f fr
 	lines := l.set(&head, inner, AlignLeft, src)
 
 	if rest != nil {
-		lines = append(lines, l.set(l.inlineText(rest, f.base), inner, AlignLeft, src)...)
+		lines = append(lines, l.set(l.inlineText(rest, f.base), inner, l.textAlign(), src)...)
 	}
 	prev := n.FirstChild()
 	for c := prev.NextSibling(); c != nil; c = c.NextSibling() {

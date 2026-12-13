@@ -83,6 +83,7 @@ The keys at the top of a theme file. The key `heading` sets the keys of `h1` to 
 | `block_spacing` | number from 0 to 8 | The number of blank lines between blocks, such as a paragraph and a list, and between the items of a loose list. Headings have space_before and space_after. The default is 1. |
 | `paragraph_spacing` | number from 0 to 8 | The number of blank lines between two paragraphs. The default is 1. Books use 0, with paragraph_indent. |
 | `paragraph_indent` | number from 0 to 16 | How far the first line of a paragraph that follows another paragraph is moved to the right, in cells. The default is 0. |
+| `justify` | true or false | Stretch the lines of paragraphs and of list items from edge to edge of the column. The last line of a paragraph keeps its length. The default is false. |
 
 ## Style
 

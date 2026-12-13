@@ -133,10 +133,22 @@ func (l *layout) set(t *flow, f frame, align string, src int) []line {
 	}
 	wrapped := t.wrap(f.width)
 	lines := make([]line, 0, len(wrapped))
-	for _, tl := range wrapped {
+	for i, tl := range wrapped {
+		if align == alignJustify {
+			tl = justify(tl, f.width, i)
+		}
 		lines = append(lines, alignLine(line{text: l.emit(tl.atoms), width: tl.width, src: src}, f.width, align))
 	}
 	return lines
+}
+
+// textAlign returns the align of the text of paragraphs: alignJustify if
+// the layout justifies it, and AlignLeft if not.
+func (l *layout) textAlign() string {
+	if l.theme.Layout.Justify {
+		return alignJustify
+	}
+	return AlignLeft
 }
 
 // alignLine moves the line to its place in a column of the width.

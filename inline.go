@@ -23,6 +23,7 @@ type atom struct {
 	link  string // the address that the text links to, if any
 	kind  uint8
 	glue  bool // true if no line can break before the atom
+	fixed bool // true for a space that keeps its width, such as a space in code
 }
 
 // A flow is a sequence of atoms: the content of a paragraph, a heading, or
@@ -153,7 +154,7 @@ func isASCII(s string) bool {
 func (t *flow) literal(s string, style cstyle, link string) {
 	for len(s) > 0 {
 		if s[0] == ' ' {
-			t.atoms = append(t.atoms, atom{text: " ", width: 1, style: style, link: link, kind: atomSpace})
+			t.atoms = append(t.atoms, atom{text: " ", width: 1, style: style, link: link, kind: atomSpace, fixed: true})
 			s = s[1:]
 			continue
 		}
@@ -204,6 +205,7 @@ func (t *flow) empty() bool {
 type textLine struct {
 	atoms []atom
 	width int
+	end   bool // the text ends after the line, or a line break that the document asks for
 }
 
 // wrap cuts the text into lines that are at most width cells wide. A line
@@ -216,6 +218,7 @@ func (t *flow) wrap(width int) []textLine {
 		a := &atoms[i]
 		switch a.kind {
 		case atomBreak:
+			w.current.end = true
 			w.flush()
 			i++
 			continue
@@ -240,7 +243,48 @@ func (t *flow) wrap(width int) []textLine {
 	if len(w.current.atoms) > 0 || len(w.lines) == 0 {
 		w.lines = append(w.lines, w.current)
 	}
+	w.lines[len(w.lines)-1].end = true
 	return w.lines
+}
+
+// maxJustifyGap is the widest that justify makes a space, in cells. A line
+// that needs wider spaces to fill the column is too short to look good
+// stretched, such as a line before a long address.
+const maxJustifyGap = 3
+
+// justify stretches the line to the width: it makes the spaces between its
+// words wider. The cells that do not share out evenly go to the first
+// spaces of an even line, and to the last spaces of an odd line, so that
+// no river of space runs down the column. A space in code keeps its
+// width. A line that ends a paragraph, or that needs too much space, stays
+// as it is.
+func justify(tl textLine, width, n int) textLine {
+	extra := width - tl.width
+	gaps := 0
+	for _, a := range tl.atoms {
+		if a.kind == atomSpace && !a.fixed {
+			gaps++
+		}
+	}
+	if tl.end || extra <= 0 || gaps == 0 || extra > gaps*(maxJustifyGap-1) {
+		return tl
+	}
+	each, rest := extra/gaps, extra%gaps
+	k := 0
+	for i := range tl.atoms {
+		a := &tl.atoms[i]
+		if a.kind != atomSpace || a.fixed {
+			continue
+		}
+		wider := a.width + each
+		if (n%2 == 0 && k < rest) || (n%2 == 1 && k >= gaps-rest) {
+			wider++
+		}
+		a.text, a.width = strings.Repeat(" ", wider), wider
+		k++
+	}
+	tl.width = width
+	return tl
 }
 
 // A wrapper cuts a text into lines, one word at a time.

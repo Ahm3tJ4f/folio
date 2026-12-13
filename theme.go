@@ -111,6 +111,8 @@ type LayoutStyle struct {
 	BlockSpacing     int `json:"block_spacing" min:"0" max:"8" desc:"The number of blank lines between blocks, such as a paragraph and a list, and between the items of a loose list. Headings have space_before and space_after. The default is 1."`
 	ParagraphSpacing int `json:"paragraph_spacing" min:"0" max:"8" desc:"The number of blank lines between two paragraphs. The default is 1. Books use 0, with paragraph_indent."`
 	ParagraphIndent  int `json:"paragraph_indent" min:"0" max:"16" desc:"How far the first line of a paragraph that follows another paragraph is moved to the right, in cells. The default is 0."`
+
+	Justify bool `json:"justify" desc:"Stretch the lines of paragraphs and of list items from edge to edge of the column. The last line of a paragraph keeps its length. The default is false."`
 }
 
 // An InlineStyle is the style of a piece of text in a line, with text
@@ -137,6 +139,10 @@ const (
 	AlignLeft   = "left"
 	AlignCenter = "center"
 	AlignRight  = "right"
+
+	// alignJustify stretches lines from edge to edge. Paragraphs take it
+	// from LayoutStyle.Justify.
+	alignJustify = "justify"
 )
 
 // A HeadingStyle is the style of the headings of one level.

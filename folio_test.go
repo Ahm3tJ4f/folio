@@ -556,3 +556,41 @@ A paragraph after a list.
 		t.Errorf("expected:\n%s\ngot:\n%s", want, out)
 	}
 }
+
+// TestJustify checks that justified lines reach both edges of the column,
+// that the last line of a paragraph and a line that would need too much
+// space keep their length, and that a space in code keeps its width.
+func TestJustify(t *testing.T) {
+	theme, err := DefaultTheme(Dark).Patch([]byte(`{"layout": {"justify": true}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const doc = "A justified paragraph fills the column from edge to edge, and only its last line is short.\n\n" +
+		"See `two spaces` in the code of a line, and then the docs.\n\n" +
+		"Read it at https://example.com/a/very/long/address/that/does/not/fit\n\n" +
+		"A line that ends with a break  \nstays short.\n"
+	out, err := RenderString(doc, WithTheme(theme), WithColorProfile(NoTTY), WithWidth(32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The space in the code keeps its width, though the spaces around it
+	// get wider. "Read it at" would need spaces of more than three cells,
+	// so it stays short.
+	want := `A  justified paragraph fills the
+column from edge  to  edge,  and
+only its last line is short.
+
+See  ` + "`two spaces`" + ` in the code of
+a line, and then the docs.
+
+Read it at
+https://example.com/a/very/long/
+address/that/does/not/fit
+
+A line that ends with a break
+stays short.
+`
+	if out != want {
+		t.Errorf("expected:\n%s\ngot:\n%s", want, out)
+	}
+}
