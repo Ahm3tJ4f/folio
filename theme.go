@@ -222,7 +222,6 @@ type PagerStyle struct {
 	Border        Style `json:"border,omitzero" desc:"The frame of a list, such as the outline."`
 	Item          Style `json:"item,omitzero" desc:"The items of a list."`
 	SelectedItem  Style `json:"selected_item,omitzero" desc:"The selected item of a list."`
-	Selection     Style `json:"selection,omitzero" desc:"Text that is selected with the mouse."`
 	ItemDetail    Style `json:"item_detail,omitzero" desc:"The quiet text beside an item of a list."`
 }
 
@@ -390,7 +389,6 @@ func baseTheme() *Theme {
 			Border:        Style{Color: "faint"},
 			Item:          Style{Color: "text"},
 			SelectedItem:  Style{Color: "strong", Background: "highlight", Bold: true},
-			Selection:     Style{Color: "strong", Background: "highlight"},
 			ItemDetail:    Style{Color: "faint"},
 		},
 	}

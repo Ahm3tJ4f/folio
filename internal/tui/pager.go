@@ -46,6 +46,7 @@ var helpColumns = [][][2]string{
 		{"e", "edit the file"},
 		{"c", "copy the markdown"},
 		{"drag", "select and copy"},
+		{"2×/3× click", "word/line"},
 		{"r", "reload"},
 		{"?", "toggle help"},
 		{"q", "quit"},
@@ -64,8 +65,8 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		switch {
 		case m.showHelp:
 			m.toggleHelp()
-		case m.sel != nil:
-			m.sel = nil
+		case m.sel.set:
+			m.sel.clear()
 		default:
 			m.find("")
 		}
@@ -120,15 +121,12 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 
 	case "c":
-		if m.sel != nil {
+		if _, _, ok := m.sel.bounds(); ok {
 			cmd = m.copySelection()
 			break
 		}
 		// Copy what the page shows, which can be a part of the file.
-		cmd = tea.Batch(
-			copyText(string(m.doc.Source())),
-			m.showStatusMessage(statusMessage{"copied markdown", false}),
-		)
+		cmd = copyText(string(m.doc.Source()), "copied markdown")
 
 	case "r":
 		cmd = m.reload()
@@ -344,7 +342,7 @@ func (m *model) renderPage() tea.Cmd {
 	}
 	log.Info("page rendered", "width", page.Width, "lines", len(page.Lines), "state", m.state)
 	m.page = page
-	m.sel = nil // the cells of the selection are on the old page
+	m.sel.reset() // the cells of the selection are on the old page
 	m.viewport.SetContentLines(page.Lines)
 	m.viewport.SetYOffset(page.LineOf(line) + offset)
 	m.origin = page.LineOf(originLine) + originOffset

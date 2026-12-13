@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/ahm3tj4f/folio"
@@ -179,51 +180,192 @@ func selectedLine(m model) int {
 	return -1
 }
 
-// TestSelection checks that a drag over the page selects the text under
-// it, that the selection shows, and that a click clears it.
-func TestSelection(t *testing.T) {
-	m := newTestModel(t, "First paragraph of text.\n\nSecond paragraph, longer.\n\nThird.\n")
-	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
-
-	// Find the row and the column of the first paragraph on the screen.
-	row, col := -1, -1
+// screenOf returns the row and the column of the text on the screen.
+func screenOf(t *testing.T, m model, text string) (row, col int) {
+	t.Helper()
 	for i, line := range strings.Split(m.viewport.View(), "\n") {
-		if c := strings.Index(ansi.Strip(line), "First"); c >= 0 {
-			row, col = i, c
-			break
+		if c := strings.Index(ansi.Strip(line), text); c >= 0 {
+			return i, ansi.StringWidth(ansi.Strip(line)[:c])
 		}
 	}
-	if row < 0 {
-		t.Fatal("expected the first paragraph on the screen")
+	t.Fatalf("expected %q on the screen", text)
+	return 0, 0
+}
+
+// TestSelection checks the selection with the mouse: a drag selects the
+// cells at both ends and the cells between them, a click selects nothing,
+// a double click selects a word, and a triple click selects a line.
+func TestSelection(t *testing.T) {
+	m := newTestModel(t, "First paragraph of text.\n\nSecond paragraph, see example.com/a-b now.\n\nThird.\n")
+	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+	row, col := screenOf(t, m, "First")
+	left := tea.MouseLeft
+	defer func(old func(string) error) { writeClipboard = old }(writeClipboard)
+	writeClipboard = func(string) error { return nil }
+
+	// A press selects nothing, and a click copies nothing.
+	m = update(t, m, tea.MouseClickMsg{X: col + 6, Y: row, Button: left})
+	if m.selectedText() != "" || strings.Contains(m.View().Content, "\x1b[7m") {
+		t.Errorf("expected no selection after a press, got %q", m.selectedText())
+	}
+	next, cmd := m.Update(tea.MouseReleaseMsg{X: col + 6, Y: row, Button: left})
+	if m = next.(model); cmd != nil || m.selectedText() != "" {
+		t.Errorf("expected a click to select and copy nothing, got %q", m.selectedText())
 	}
 
 	// Drag from "paragraph" on the first line to the "o" of "Second", two
-	// lines down. The cells at both ends are selected.
+	// lines down. The cells at both ends are selected. (The click before
+	// is not the first click of a double click: it is too long ago.)
+	m.sel.lastClick.at = m.sel.lastClick.at.Add(-time.Second)
 	m = update(t, m,
-		tea.MouseClickMsg{X: col + 6, Y: row, Button: tea.MouseLeft},
-		tea.MouseMotionMsg{X: col + 3, Y: row + 2, Button: tea.MouseLeft},
+		tea.MouseClickMsg{X: col + 6, Y: row, Button: left},
+		tea.MouseMotionMsg{X: col + 3, Y: row + 2, Button: left},
 	)
 	if got, want := m.selectedText(), "paragraph of text.\n\nSeco"; got != want {
 		t.Errorf("expected the selection %q, got %q", want, got)
 	}
-	sgr, _, _ := strings.Cut(m.renderer.Styled("x", m.styles.pager.Selection), "x")
-	if !strings.Contains(m.View().Content, sgr+"paragraph of text.") {
-		t.Error("expected the view to show the selection")
+	if !strings.Contains(m.View().Content, "\x1b[7m") {
+		t.Error("expected the view to show the selection in reverse video")
 	}
 
-	// Letting go keeps the selection, so that c can copy it again.
-	m = update(t, m, tea.MouseReleaseMsg{X: col + 3, Y: row + 2, Button: tea.MouseLeft})
-	if m.sel == nil || m.sel.active || m.statusMessage.message != "copied 3 lines" {
-		t.Errorf("expected a selection that is copied, got %+v and %q", m.sel, m.statusMessage.message)
+	// Letting go copies the selection, and keeps it.
+	next, cmd = m.Update(tea.MouseReleaseMsg{X: col + 3, Y: row + 2, Button: left})
+	m = next.(model)
+	if msg, ok := cmd().(copiedMsg); !ok || msg.text != "paragraph of text.\n\nSeco" {
+		t.Errorf("expected the selection to be copied, got %+v", cmd())
+	}
+	if m.selectedText() == "" {
+		t.Error("expected the selection to stay after the copy")
 	}
 
-	// A click without a drag clears the selection.
+	// A double click selects the word, with the characters that join
+	// words. A third click selects the line. A fourth click starts again.
+	row, col = screenOf(t, m, "example.com")
 	m = update(t, m,
-		tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft},
-		tea.MouseReleaseMsg{X: col, Y: row, Button: tea.MouseLeft},
+		tea.MouseClickMsg{X: col + 4, Y: row, Button: left},
+		tea.MouseReleaseMsg{X: col + 4, Y: row, Button: left},
+		tea.MouseClickMsg{X: col + 4, Y: row, Button: left},
 	)
-	if m.sel != nil {
-		t.Errorf("expected a click to clear the selection, got %+v", m.sel)
+	if got := m.selectedText(); got != "example.com/a-b" {
+		t.Errorf("expected a double click to select the word, got %q", got)
+	}
+	m = update(t, m,
+		tea.MouseReleaseMsg{X: col + 4, Y: row, Button: left},
+		tea.MouseClickMsg{X: col + 4, Y: row, Button: left},
+	)
+	if got := m.selectedText(); got != "Second paragraph, see example.com/a-b now." {
+		t.Errorf("expected a triple click to select the line, got %q", got)
+	}
+	m = update(t, m,
+		tea.MouseReleaseMsg{X: col + 4, Y: row, Button: left},
+		tea.MouseClickMsg{X: col + 4, Y: row, Button: left},
+	)
+	if got := m.selectedText(); got != "" {
+		t.Errorf("expected a fourth click to select nothing, got %q", got)
+	}
+
+	// A drag after a double click adds whole words.
+	m.sel.lastClick = nil
+	row, col = screenOf(t, m, "paragraph, see")
+	m = update(t, m,
+		tea.MouseClickMsg{X: col + 2, Y: row, Button: left},
+		tea.MouseReleaseMsg{X: col + 2, Y: row, Button: left},
+		tea.MouseClickMsg{X: col + 2, Y: row, Button: left},
+		tea.MouseMotionMsg{X: col + 12, Y: row, Button: left},
+	)
+	if got := m.selectedText(); got != "paragraph, see" {
+		t.Errorf("expected a drag after a double click to add words, got %q", got)
+	}
+
+	// When the terminal loses the focus during a drag, the selection
+	// goes.
+	m = update(t, m, tea.BlurMsg{})
+	if m.selectedText() != "" || m.sel.pressed {
+		t.Errorf("expected no selection after the focus is lost, got %q", m.selectedText())
+	}
+}
+
+// TestSelectionScroll checks that a drag at the bottom row of the page
+// scrolls the page, and that the selection grows with it.
+func TestSelectionScroll(t *testing.T) {
+	var b strings.Builder
+	for i := range 60 {
+		fmt.Fprintf(&b, "Paragraph %d.\n\n", i)
+	}
+	m := newTestModel(t, b.String())
+	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+	row, col := screenOf(t, m, "Paragraph 0.")
+	bottom := m.viewport.Height() - 1
+
+	next, cmd := m.Update(tea.MouseClickMsg{X: col, Y: row, Button: tea.MouseLeft})
+	m = next.(model)
+	next, cmd = m.Update(tea.MouseMotionMsg{X: col, Y: bottom, Button: tea.MouseLeft})
+	m = next.(model)
+	if cmd == nil || !m.sel.scrolling {
+		t.Fatal("expected a drag at the bottom row to start a scroll")
+	}
+	before := m.selectedText()
+	for range 3 {
+		next, _ = m.Update(selectScrollMsg{m.sel.scrollGen})
+		m = next.(model)
+	}
+	if m.viewport.YOffset() != 3 || !strings.HasPrefix(m.selectedText(), before) || len(m.selectedText()) <= len(before) {
+		t.Errorf("expected the page to scroll 3 lines and the selection to grow, got %d and %q", m.viewport.YOffset(), m.selectedText())
+	}
+
+	// Away from the edge, the scroll stops.
+	m = update(t, m, tea.MouseMotionMsg{X: col, Y: bottom / 2, Button: tea.MouseLeft})
+	next, _ = m.Update(selectScrollMsg{m.sel.scrollGen})
+	if m = next.(model); m.viewport.YOffset() != 3 || m.sel.scrolling {
+		t.Errorf("expected the scroll to stop, got %d", m.viewport.YOffset())
+	}
+}
+
+// TestSelectionLink checks that a click on a hyperlink opens it, and that
+// a drag over it does not.
+func TestSelectionLink(t *testing.T) {
+	m, err := newModel(Config{
+		Theme: folio.DefaultDarkTheme, DarkTheme: folio.DefaultDarkTheme, LightTheme: folio.DefaultLightTheme,
+		MaxWidth: 78,
+		Options:  []folio.Option{folio.WithColorProfile(folio.TrueColor), folio.WithLinks(folio.LinksHyperlink)},
+	}, []byte("Read [the guide](https://example.com/guide) and [this](file:///etc/hosts).\n"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+	opened := ""
+	defer func(old func(string) error) { browse = old }(browse)
+	browse = func(url string) error { opened = url; return nil }
+
+	row, col := screenOf(t, m, "the guide")
+	m = update(t, m, tea.MouseClickMsg{X: col + 2, Y: row, Button: tea.MouseLeft})
+	next, cmd := m.Update(tea.MouseReleaseMsg{X: col + 2, Y: row, Button: tea.MouseLeft})
+	if m = next.(model); cmd == nil {
+		t.Fatal("expected a click on a link to open it")
+	}
+	cmd()
+	if opened != "https://example.com/guide" {
+		t.Errorf("expected the link to open, got %q", opened)
+	}
+
+	// A link to a file does not open: a document can link to a program.
+	row, col = screenOf(t, m, "this")
+	m = update(t, m, tea.MouseClickMsg{X: col + 1, Y: row, Button: tea.MouseLeft})
+	if _, cmd = m.Update(tea.MouseReleaseMsg{X: col + 1, Y: row, Button: tea.MouseLeft}); cmd != nil {
+		t.Error("expected a link to a file not to open")
+	}
+}
+
+// TestReverse checks that the selection keeps the colors of the text, and
+// stays in reverse video after each change of style.
+func TestReverse(t *testing.T) {
+	got := reverse("a\x1b[31mb\x1b[0mc")
+	want := "\x1b[7ma\x1b[31m\x1b[7mb\x1b[0m\x1b[7mc\x1b[27m"
+	if got != want {
+		t.Errorf("expected %q, got %q", want, got)
+	}
+	if linkAt("ab\x1b]8;;https://x.y\x07cd\x1b]8;;\x07ef", 2) != "https://x.y" || linkAt("ab\x1b]8;;https://x.y\x07cd\x1b]8;;\x07ef", 4) != "" {
+		t.Error("expected the link at the columns of its text only")
 	}
 }
 

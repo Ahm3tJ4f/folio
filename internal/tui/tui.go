@@ -139,7 +139,7 @@ type model struct {
 	current int             // the selected match, or -1
 	origin  int             // the line of the page in view when a search or a list opened
 
-	sel *selection // the text that is selected with the mouse, if any
+	sel selection // the text that is selected with the mouse
 
 	picker      picker            // the list, when one is open
 	headings    []folio.Heading   // the headings in the list of the outline
@@ -247,10 +247,19 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.mouseDown(msg.Mouse())
 
 	case tea.MouseMotionMsg:
-		m.mouseDrag(msg.Mouse())
+		cmds = append(cmds, m.mouseDrag(msg.Mouse()))
 
 	case tea.MouseReleaseMsg:
-		cmds = append(cmds, m.mouseUp())
+		cmds = append(cmds, m.mouseUp(msg.Mouse()))
+
+	case selectScrollMsg:
+		cmds = append(cmds, m.autoScroll(msg))
+
+	case tea.BlurMsg:
+		m.blur()
+
+	case copiedMsg:
+		cmds = append(cmds, m.copied(msg))
 
 	default:
 		// Other messages, such as the mouse wheel, go to the viewport.
@@ -289,6 +298,9 @@ func (m model) View() tea.View {
 	v.ForegroundColor = m.styles.text
 	if m.cfg.EnableMouse {
 		v.MouseMode = tea.MouseModeCellMotion
+		// When the terminal loses the focus, a drag that is not done
+		// stops.
+		v.ReportFocus = true
 	}
 	return v
 }
@@ -300,10 +312,15 @@ func (m model) picking() bool {
 
 // showStatusMessage shows a message in the status bar for a few seconds.
 func (m *model) showStatusMessage(msg statusMessage) tea.Cmd {
+	return m.showStatusFor(msg, statusMessageTimeout)
+}
+
+// showStatusFor shows the message in the status bar for the duration.
+func (m *model) showStatusFor(msg statusMessage, d time.Duration) tea.Cmd {
 	m.statusMessage = msg
 	m.statusID++
 	id := m.statusID
-	return tea.Tick(statusMessageTimeout, func(time.Time) tea.Msg {
+	return tea.Tick(d, func(time.Time) tea.Msg {
 		return statusMessageTimeoutMsg{id}
 	})
 }
