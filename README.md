@@ -90,17 +90,38 @@ common HTML elements of README files.
 | `e`                             | Edit the file at the line at the top       |
 | `c`                             | Copy the selection, or else the markdown   |
 | Drag with the mouse             | Select text and copy it                    |
+| Double click, triple click      | Select a word, select a line               |
 | `r`                             | Reload                                     |
 | `esc`                           | Clear the selection or the search          |
 | `?`                             | Help                                       |
 | `q`                             | Quit                                       |
 
-The pager uses the mouse, so that the wheel can scroll. To copy text,
-drag over it: folio selects the text and copies it when you release the
-button. Press `esc` to clear the selection. To let the terminal select
-text, start folio with `--mouse=false` or set `FOLIO_ENABLE_MOUSE=false`.
-Many terminals also use their own selection when you hold a key, such as
+The pager uses the mouse, so that the wheel can scroll. It selects text
+as the full-screen mode of [pi](https://pi.dev) does:
+
+- A click selects nothing.
+- A drag selects text, from the character where you pressed the button
+  to the character under the mouse.
+- A double click selects a word. Paths and addresses, such as
+  `example.com/a-b`, count as one word. A triple click selects a line.
+  If you drag after a double or a triple click, the selection grows by
+  whole words or whole lines.
+- If you drag to the top or the bottom row of the page, the page
+  scrolls.
+- When you release the button, folio copies the text.
+- A click on a link opens it in the browser. This applies to links that
+  start with `https://`, `http://`, or `mailto:`, when `--links hyperlink`
+  is set.
+
+Press `esc` to clear the selection. To let the terminal select text,
+start folio with `--mouse=false` or set `FOLIO_ENABLE_MOUSE=false`. Many
+terminals also use their own selection when you hold a key, such as
 Shift, while you drag.
+
+Folio copies to the clipboard of the system. Over ssh, it also sends the
+text to the terminal (OSC 52), so the text gets to the clipboard of your
+computer. Set `FOLIO_CLIPBOARD_OSC52=1` to do this in other cases, such as
+in a container.
 
 The search ignores case, unless the query has a capital letter. In the
 outline and in the list of themes, type to filter the list. The page shows
