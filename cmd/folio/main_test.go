@@ -254,6 +254,41 @@ func TestThemeCommands(t *testing.T) {
 	if !json.Valid([]byte(r.stdout)) {
 		t.Error("expected the schema as JSON")
 	}
+
+	r = run(t, "", "themes", "reference")
+	if !strings.HasPrefix(r.stdout, "# Theme reference") || !strings.Contains(r.stdout, "`code_block`") {
+		t.Errorf("expected the reference as markdown, got:\n%.200s", r.stdout)
+	}
+}
+
+// TestThemeCheck checks that "folio themes check" finds the problems of
+// the themes of the user, and of the style of the config file.
+func TestThemeCheck(t *testing.T) {
+	dir := t.TempDir()
+	env := []string{"FOLIO_CONFIG_DIR=" + dir}
+	write := func(name, data string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("themes/good.json", `{"name": "Good", "extends": "dracula", "h2": {"rule": "below"}}`)
+	if r := runEnv(t, "", env, "themes", "check"); r.code != 0 || r.stdout != "ok good\n" {
+		t.Errorf("expected a good theme, got %d: %s%s", r.code, r.stdout, r.stderr)
+	}
+
+	write("themes/bad.json", `{"name": "Bad", "palette": {"acent": "red"}}`)
+	write("config.json", `{"style": {"h2": {"color": "orang"}}}`)
+	r := runEnv(t, "", env, "themes", "check")
+	if r.code != 1 || !strings.Contains(r.stderr, `Did you mean "accent"?`) || !strings.Contains(r.stderr, `"orang" is not a color`) {
+		t.Errorf("expected the problems of bad.json and of the style, got %d: %s", r.code, r.stderr)
+	}
+	if strings.Contains(r.stderr, "warning") {
+		t.Errorf("expected each problem once, got:\n%s", r.stderr)
+	}
 }
 
 // TestConfigInit checks that a config file with an error does not stop

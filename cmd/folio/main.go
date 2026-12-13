@@ -9,7 +9,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/ahm3tj4f/folio"
 	"github.com/ahm3tj4f/folio/internal/tui"
@@ -87,7 +86,11 @@ reads the README of the working directory, or stdin if markdown is piped in.`,
 			default:
 				return fmt.Errorf("color must be %q, %q, or %q, got %q", colorAuto, colorAlways, colorNever, flags.color)
 			}
-			addUserThemes()
+			// "folio themes check" reports the problems of the themes
+			// itself.
+			if err := addUserThemes(); err != nil && (cmd.Name() != "check" || cmd.Parent() == nil || cmd.Parent().Name() != "themes") {
+				warn(err)
+			}
 			return nil
 		},
 		RunE: execute,
@@ -95,17 +98,12 @@ reads the README of the working directory, or stdin if markdown is piped in.`,
 )
 
 // addUserThemes adds the themes in the themes directory of the user to the
-// themes of folio. A theme file that cannot be read is reported, and the
-// others are still added.
-var addUserThemes = sync.OnceFunc(func() {
-	dir := themesDir()
-	if _, err := os.Stat(dir); err != nil {
-		return
-	}
-	if err := folio.AddThemeDir(dir); err != nil {
-		warn(err)
-	}
-})
+// themes of folio, or reads them again. It returns the problems of the
+// theme files that cannot be read. The others are still added.
+func addUserThemes() error {
+	// A directory that does not exist adds nothing.
+	return folio.AddThemeDir(themesDir()) //nolint:wrapcheck
+}
 
 // warn writes the error to stderr. The work goes on.
 func warn(err error) {
@@ -465,7 +463,7 @@ func registerCompletions() {
 
 // completeThemes returns the names of the themes, for the shell.
 func completeThemes(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
-	addUserThemes()
+	_ = addUserThemes()
 	themes := folio.Themes()
 	names := make([]string, 0, 3+len(themes))
 	names = append(names, themeAuto, themeDark, themeLight)

@@ -42,7 +42,9 @@ in the config file. In the pager, press T to choose a theme.`,
   folio themes --dark --json             list the dark themes as JSON
   folio themes preview tokyo-night       look at a theme
   folio themes show gruvbox-dark         print a theme as JSON
-  folio themes new mine --from dracula   start a theme of your own`,
+  folio themes new mine --from dracula   start a theme of your own
+  folio themes check                     find problems in your themes
+  folio themes reference                 every key of a theme file`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			return listThemes(dark, light)
@@ -51,7 +53,7 @@ in the config file. In the pager, press T to choose a theme.`,
 	cmd.Flags().BoolVar(&dark, "dark", false, "only the dark themes")
 	cmd.Flags().BoolVar(&light, "light", false, "only the light themes")
 	cmd.Flags().BoolVar(&flags.json, "json", false, "print the list as JSON")
-	cmd.AddCommand(themeShowCmd(), themePreviewCmd(), themeNewCmd(), themeSchemaCmd())
+	cmd.AddCommand(themeShowCmd(), themePreviewCmd(), themeNewCmd(), themeCheckCmd(), themeSchemaCmd(), themeReferenceCmd())
 	return cmd
 }
 
@@ -286,6 +288,97 @@ check the keys of a theme file. A theme file names it in its "$schema" key.`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			return writeRaw(folio.ThemeSchema())
+		},
+	}
+}
+
+// themeCheckCmd returns the command that finds problems in theme files.
+func themeCheckCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "check [THEME|FILE]...",
+		Short: "Find problems in themes",
+		Long: `Read each theme, and the themes that it extends, and tell what is wrong
+with it: a key that folio does not know, a value of the wrong kind, or a
+color that is not a color. Without a name, it checks the themes in the
+themes directory of the user and the style of the config file.
+
+The exit code is 1 if a theme has a problem.`,
+		Example: `  folio themes check
+  folio themes check ~/themes/harbor.json`,
+		ValidArgsFunction: completeThemes,
+		RunE: func(_ *cobra.Command, args []string) error {
+			problems := checkThemes(args)
+			for _, err := range problems {
+				fmt.Fprintln(os.Stderr, err)
+			}
+			if len(problems) > 0 {
+				return errSilent{code: 1}
+			}
+			return nil
+		},
+	}
+}
+
+// checkThemes checks the themes, and returns their problems. With no
+// names, it checks the themes of the user and the style of the config
+// file.
+func checkThemes(names []string) []error {
+	var problems []error
+	if len(names) == 0 {
+		dir := themesDir()
+		if err := addUserThemes(); err != nil {
+			problems = append(problems, err)
+		}
+		for _, info := range folio.Themes() {
+			if info.Path != "" && filepath.Dir(info.Path) == dir {
+				names = append(names, info.ID)
+			}
+		}
+		if _, err := cfg.loadTheme(folio.DefaultDarkTheme); err != nil {
+			problems = append(problems, fmt.Errorf("%s: %w", tildePath(configFile()), err))
+		}
+	}
+	for _, name := range names {
+		if err := checkTheme(name); err != nil {
+			problems = append(problems, err)
+			continue
+		}
+		fmt.Println("ok", name)
+	}
+	return problems
+}
+
+// checkTheme reads the theme with the name, or from the file at the path,
+// and makes a renderer with it, which checks its colors.
+func checkTheme(name string) error {
+	theme, err := folio.LoadTheme(name)
+	if err != nil {
+		return err //nolint:wrapcheck
+	}
+	if _, err := folio.New(folio.WithTheme(theme)); err != nil {
+		return fmt.Errorf("theme %s: %w", name, err)
+	}
+	return nil
+}
+
+// themeReferenceCmd returns the command that prints the reference of the
+// keys of theme files.
+func themeReferenceCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "reference",
+		Short: "Print every key that a theme file can have",
+		Long: `Print the reference of theme files: every key, the values that it takes,
+and what it does. The style in the config file has the same keys.
+
+In a pipe, the reference is printed as markdown.`,
+		Args: cobra.NoArgs,
+		RunE: func(*cobra.Command, []string) error {
+			ref := []byte(folio.ThemeReference())
+			tty := term.IsTerminal(int(os.Stdout.Fd()))
+			if !tty {
+				return writeRaw(ref)
+			}
+			return printPage(&source{content: ref}, folio.Parse(ref), tty)
 		},
 	}
 }
