@@ -1,0 +1,37 @@
+name: Bug report
+description: Something in folio does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what did folio do?
+    validations:
+      required: true
+  - type: textarea
+    id: markdown
+    attributes:
+      label: Markdown
+      description: The smallest document that shows the problem, if the problem is in a page.
+      render: markdown
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `folio --version`.
+    validations:
+      required: true
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal and system
+      description: For example, Ghostty 1.2 on macOS 15, or tmux 3.5 in Kitty on Arch Linux.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Settings
+      description: The output of `folio config`, if it matters.
+      render: text

@@ -1,0 +1,16 @@
+name: Feature request
+description: An idea that makes folio better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What do you want to do that folio makes hard?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: How could folio help? Pictures and examples are welcome.
