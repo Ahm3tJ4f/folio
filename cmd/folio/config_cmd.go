@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -106,8 +108,14 @@ directory of $XDG_CONFIG_HOME, or in ~/.config/folio. It can have comments.`,
 			row("width", fmt.Sprint(cfg.Width), "")
 			row("mouse", fmt.Sprint(cfg.Mouse), "")
 			row("links", string(cfg.Links), "")
-			if len(cfg.Style) > 0 {
-				row("style", "set in the config file", "")
+			var style map[string]json.RawMessage
+			if json.Unmarshal(cfg.Style, &style) == nil && len(style) > 0 {
+				keys := make([]string, 0, len(style))
+				for key := range style {
+					keys = append(keys, key)
+				}
+				sort.Strings(keys)
+				row("style", strings.Join(keys, ", "), `(run "folio style" to see it)`)
 			}
 			return p.done()
 		},
