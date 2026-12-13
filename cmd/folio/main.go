@@ -10,9 +10,11 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/log/v2"
 	"github.com/ahm3tj4f/folio"
 	"github.com/ahm3tj4f/folio/internal/tui"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 	"golang.org/x/term"
 )
 
@@ -31,6 +33,10 @@ var (
 	// cfg holds the settings: the defaults, the config file, the
 	// environment, and the flags.
 	cfg settings
+
+	// cfgFlags are the flags of the command that runs, so the settings
+	// can be read again with them.
+	cfgFlags *pflag.FlagSet
 
 	// flags holds the flags that are not settings.
 	flags struct {
@@ -72,7 +78,8 @@ reads the README of the working directory, or stdin if markdown is piped in.`,
 		},
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
 			var err error
-			if cfg, err = loadSettings(cmd.Flags()); err != nil {
+			cfgFlags = cmd.Flags()
+			if cfg, err = loadSettings(cfgFlags); err != nil {
 				// "folio config init --force" writes a new config file,
 				// so a config file with an error must not stop it.
 				if cmd.Name() != "init" || cmd.Parent() == nil || cmd.Parent().Name() != "config" {
@@ -353,6 +360,14 @@ func runViewer(c tui.Config, content []byte) error {
 		folio.WithColorProfile(colorProfile()),
 		folio.WithLinks(cfg.Links),
 	}
+	// The pager takes a change to the config file or to a theme of the
+	// user at once, so the user sees a new style as soon as it is set.
+	if configDir() != "" {
+		if err := os.MkdirAll(themesDir(), 0o755); err == nil { //nolint:gosec // the config directory
+			c.Watch = []string{configFile(), themesDir()}
+			c.Reload = reloadSettings
+		}
+	}
 
 	prog, cleanup, err := tui.NewProgram(c, content)
 	if err != nil {
@@ -363,6 +378,27 @@ func runViewer(c tui.Config, content []byte) error {
 		return fmt.Errorf("unable to run the pager: %w", err)
 	}
 	return nil
+}
+
+// reloadSettings reads the settings and the themes of the user again, for
+// a pager that runs while they change.
+func reloadSettings() (tui.Settings, error) {
+	next, err := loadSettings(cfgFlags)
+	if err != nil {
+		return tui.Settings{}, err
+	}
+	// A bad theme file does not stop the others. If it is the theme in
+	// use, the pager tells it when it reads the theme.
+	if err := addUserThemes(); err != nil {
+		log.Warn("unable to read a theme", "error", err)
+	}
+	cfg = next
+	return tui.Settings{
+		Theme:      cfg.themeName(systemTheme),
+		DarkTheme:  cfg.DarkTheme,
+		LightTheme: cfg.LightTheme,
+		MaxWidth:   cfg.Width,
+	}, nil
 }
 
 func main() {
