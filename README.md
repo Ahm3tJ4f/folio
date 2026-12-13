@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="folio: markdown, set like a book. A reader for people, and a viewer for agents." width="840">
+  <img src="docs/images/banner.svg" alt="folio: markdown, set like a book. A reader for people, a writer for agents." width="640">
 </p>
 
 <p align="center">

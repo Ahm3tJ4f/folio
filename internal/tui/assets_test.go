@@ -460,58 +460,33 @@ func mixHex(a, b string, f float64) string {
 	return fmt.Sprintf("#%02x%02x%02x", m(ar, br), m(ag, bg), m(ab, bb))
 }
 
-// assetBanner draws the banner at the top of the README: the name, what
-// folio is, and a page that it set, in one theme after the other.
+// assetBanner draws the banner at the top of the README: the name, and what
+// folio is.
 func assetBanner(t *testing.T) {
-	const page = "## Plan: faster search\n\n" +
-		"Search takes **2.4 s** on a large project. Keep the index on disk, " +
-		"and update one file at a time.\n\n" +
-		"- [x] Add the index file\n- [ ] Measure again\n\n" +
-		"```go\nidx.Update(path) // only this file\n```\n"
-	const w, h = 104, 17
-	var frames []termsvg.Frame
-	for _, id := range []string{
-		"flexoki-dark", "catppuccin-mocha", "tokyo-night", "gruvbox-light",
-		"dracula", "github-light", "one-dark", "catppuccin-latte", "nightfox",
+	r, err := folio.New(folio.WithThemeName(assetTheme), folio.WithColorProfile(folio.TrueColor))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := func(name string) string { return r.Color(folio.Color(name)) }
+	const w, h = 76, 14
+	sc := termsvg.Blank(w, h, c("paper"), c("text"))
+	center := func(text string) int { return (w - len([]rune(text))) / 2 }
+
+	drawWordmark(sc, (w-len(wordmark[0]))/2, 1, c("accent"), c("purple"))
+	for _, line := range []struct {
+		y     int
+		text  string
+		style termsvg.Style
+	}{
+		{9, "Markdown, set like a book.", termsvg.Style{Fg: c("strong"), Bold: true}},
+		{10, "A reader for people, a writer for agents.", termsvg.Style{Fg: c("muted")}},
+		{12, "71 themes · search · outline · the mouse · MCP", termsvg.Style{Fg: c("faint")}},
 	} {
-		r, err := folio.New(folio.WithThemeName(id), folio.WithWidth(40), folio.WithColorProfile(folio.TrueColor), folio.WithPaper(false))
-		if err != nil {
-			t.Fatal(err)
-		}
-		c := func(name string) string { return r.Color(folio.Color(name)) }
-		paper, ink := c("paper"), c("text")
-		sc := termsvg.Blank(w, h, paper, ink)
-
-		drawWordmark(sc, 3, 1, c("accent"), c("purple"))
-		sc.Write(3, 10, "Markdown, set like a book.", termsvg.Style{Fg: c("strong"), Bold: true})
-		sc.Write(3, 11, "A reader for people, and a viewer for agents.", termsvg.Style{Fg: c("muted")})
-		x := 3
-		for _, name := range []string{"accent", "red", "orange", "yellow", "green", "cyan", "blue", "purple", "magenta"} {
-			x = sc.Write(x, 13, "●", termsvg.Style{Fg: c(name)}) + 1
-		}
-		sc.Write(x+1, 13, id, termsvg.Style{Fg: c("faint")})
-		sc.Write(3, 15, "71 themes · search · outline · the mouse · MCP", termsvg.Style{Fg: c("faint")})
-
-		// The page, on a card at the right.
-		const cardX, cardW = 56, 46
-		sc.Boxes = append(sc.Boxes, termsvg.Box{X: cardX, Y: 0, W: cardW, H: h, Stroke: mixHex(paper, ink, 0.18)})
-		out, err := r.Render([]byte(page))
-		if err != nil {
-			t.Fatal(err)
-		}
-		lines := out.Lines
-		for len(lines) > 0 && strings.TrimSpace(ansi.Strip(lines[0])) == "" {
-			lines = lines[1:]
-		}
-		body := termsvg.Parse(strings.Join(lines, "\n"), 40, h-2, nil, nil)
-		body.Paper, body.Ink = paper, ink
-		sc.Put(cardX+3, 2, body)
-
-		frames = append(frames, termsvg.Frame{Screen: sc, Duration: 2400 * time.Millisecond})
+		sc.Write(center(line.text), line.y, line.text, line.style)
 	}
 	write(t, "banner.svg", termsvg.Picture{
-		Label:  "folio: markdown, set like a book. A reader for people, and a viewer for agents.",
-		Frames: frames,
+		Label:  "folio: markdown, set like a book. A reader for people, a writer for agents.",
+		Frames: []termsvg.Frame{{Screen: sc, Duration: time.Second}},
 		Bare:   true,
 	})
 }
