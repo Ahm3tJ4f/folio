@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Ahm3tJ4f/folio/actions/workflows/ci.yml"><img src="https://github.com/Ahm3tJ4f/folio/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Ahm3tJ4f/folio/actions/workflows/build.yml"><img src="https://github.com/Ahm3tJ4f/folio/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <a href="https://github.com/Ahm3tJ4f/folio/releases/latest"><img src="https://img.shields.io/github/v/release/Ahm3tJ4f/folio" alt="Latest release"></a>
   <a href="https://pkg.go.dev/github.com/ahm3tj4f/folio"><img src="https://pkg.go.dev/badge/github.com/ahm3tj4f/folio.svg" alt="Go reference"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/Ahm3tJ4f/folio" alt="MIT license"></a>
