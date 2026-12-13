@@ -237,6 +237,64 @@ func TestThemeDir(t *testing.T) {
 	}
 }
 
+// TestThemeDirAgain checks that a directory that is added again gives the
+// themes of its files as they are now.
+func TestThemeDirAgain(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, data string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	accent := func(name string) Color {
+		t.Helper()
+		theme, err := LookupTheme(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return theme.Palette.Accent
+	}
+	builtin := accent("tokyo-night")
+
+	// A file with the name of a theme that is built in can extend it.
+	write("tokyo-night.json", `{"name": "Tokyo Night", "extends": "tokyo-night", "palette": {"accent": "#111111"}}`)
+	write("mine.json", `{"name": "Mine", "palette": {"accent": "#222222"}}`)
+	if err := AddThemeDir(dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := accent("tokyo-night"); got != "#111111" {
+		t.Errorf("expected the file to change tokyo-night, got accent %s", got)
+	}
+
+	write("tokyo-night.json", `{"name": "Tokyo Night", "extends": "tokyo-night", "palette": {"accent": "#333333"}}`)
+	write("mine.json", `{"name": "Mine", "palette": {"accent": "#444444"}}`)
+	if err := AddThemeDir(dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := accent("tokyo-night"); got != "#333333" {
+		t.Errorf("expected the changed file, got accent %s", got)
+	}
+	if got := accent("mine"); got != "#444444" {
+		t.Errorf("expected the changed file, got accent %s", got)
+	}
+
+	for _, name := range []string{"tokyo-night.json", "mine.json"} {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := AddThemeDir(dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := accent("tokyo-night"); got != builtin {
+		t.Errorf("expected the built-in tokyo-night again, got accent %s", got)
+	}
+	if _, err := LookupTheme("mine"); !errors.Is(err, ErrThemeNotFound) {
+		t.Errorf("expected no theme mine, got %v", err)
+	}
+}
+
 // TestColors checks the forms of colors that a theme can have.
 func TestColors(t *testing.T) {
 	theme := DefaultTheme(Dark)

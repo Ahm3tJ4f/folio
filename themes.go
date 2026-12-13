@@ -283,6 +283,10 @@ func RegisterTheme(theme *Theme) {
 // theme in the directory replaces a theme with the same name. A directory
 // that does not exist adds nothing.
 //
+// Add a directory again after its files change: the themes of the
+// directory are then read again, and the themes of files that are gone
+// are removed.
+//
 // A file that is not a good theme does not stop the others: AddThemeDir
 // adds the rest and returns the problems of all bad files.
 func AddThemeDir(dir string) error {
@@ -292,6 +296,7 @@ func AddThemeDir(dir string) error {
 	if err != nil {
 		return fmt.Errorf("unable to list themes: %w", err)
 	}
+	forgetThemeDir(dir)
 
 	var errs []error
 	for _, path := range paths {
@@ -340,4 +345,27 @@ func AddThemeDir(dir string) error {
 		registry.Unlock()
 	}
 	return errors.Join(errs...)
+}
+
+// forgetThemeDir removes the themes that came from the files of the
+// directory. Each theme that one of them took the place of comes back.
+func forgetThemeDir(dir string) {
+	fromDir := func(e *themeEntry) bool {
+		return e != nil && e.info.Path != "" && filepath.Dir(e.info.Path) == filepath.Clean(dir)
+	}
+	registry.Lock()
+	defer registry.Unlock()
+	for id, entry := range registry.entries {
+		if !fromDir(entry) {
+			continue
+		}
+		for fromDir(entry) {
+			entry = entry.shadowed
+		}
+		if entry == nil {
+			delete(registry.entries, id)
+		} else {
+			registry.entries[id] = entry
+		}
+	}
 }
