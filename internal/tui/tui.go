@@ -47,7 +47,9 @@ func NewProgram(cfg Config, content []byte) (*tea.Program, func(), error) {
 		return nil, nil, err
 	}
 	m.watcher = newWatcher(cfg.Path)
-	prog := tea.NewProgram(m)
+	// At 120 frames a second, a frame shows a key or a step of the wheel
+	// in 8 ms or less.
+	prog := tea.NewProgram(m, tea.WithFPS(120))
 	if listener != nil {
 		go remote.Serve(listener, func(req remote.Request) remote.Response {
 			reply := make(chan remote.Response, 1)
@@ -139,7 +141,8 @@ type model struct {
 	current int             // the selected match, or -1
 	origin  int             // the line of the page in view when a search or a list opened
 
-	sel selection // the text that is selected with the mouse
+	sel   selection   // the text that is selected with the mouse
+	wheel wheelScroll // turns the events of the wheel into lines
 
 	picker      picker            // the list, when one is open
 	headings    []folio.Heading   // the headings in the list of the outline
@@ -165,9 +168,12 @@ func newModel(cfg Config, content []byte, watcher *fsnotify.Watcher) (model, err
 		return model{}, fmt.Errorf("unable to use theme %q: %w", cfg.Theme, err)
 	}
 
+	// The pager scrolls the viewport itself, with the wheel and with the
+	// keys.
 	vp := viewport.New()
 	vp.KeyMap.Left.SetEnabled(false)
 	vp.KeyMap.Right.SetEnabled(false)
+	vp.MouseWheelEnabled = false
 
 	m := model{
 		cfg:      cfg,
@@ -176,6 +182,7 @@ func newModel(cfg Config, content []byte, watcher *fsnotify.Watcher) (model, err
 		cur:      -1,
 		page:     &folio.Page{},
 		viewport: vp,
+		wheel:    newWheelScroll(cfg.WheelLines),
 		watcher:  watcher,
 		input:    textinput.New(),
 		current:  -1,
@@ -251,6 +258,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.MouseReleaseMsg:
 		cmds = append(cmds, m.mouseUp(msg.Mouse()))
+
+	case tea.MouseWheelMsg:
+		m.scrollWheel(msg.Mouse())
 
 	case selectScrollMsg:
 		cmds = append(cmds, m.autoScroll(msg))

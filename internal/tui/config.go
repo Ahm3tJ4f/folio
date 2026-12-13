@@ -36,6 +36,12 @@ type Config struct {
 	// selects text itself.
 	EnableMouse bool
 
+	// WheelLines is the number of lines that each event of the mouse wheel
+	// scrolls. With 0, a local terminal on macOS scrolls one line for each
+	// event, and other terminals scroll more lines when the wheel turns
+	// faster.
+	WheelLines int
+
 	// Line is the line of the source that the pager opens the page at.
 	Line int
 

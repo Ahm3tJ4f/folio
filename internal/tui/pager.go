@@ -23,8 +23,8 @@ const (
 // of the help.
 var helpColumns = [][][2]string{
 	{
-		{"k/↑", "up"},
-		{"j/↓", "down"},
+		{"k/↑", keyUp},
+		{"j/↓", keyDown},
 		{"b/pgup", "page up"},
 		{"f/pgdn", "page down"},
 		{"u/d", "half page up/down"},
@@ -78,6 +78,24 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 	case "end", "G":
 		m.gotoBottom()
+
+	case keyDown, "j":
+		m.scrollBy(1)
+
+	case keyUp, "k":
+		m.scrollBy(-1)
+
+	case "pgdown", "space", "f":
+		m.scrollBy(m.pageLines())
+
+	case "pgup", "b":
+		m.scrollBy(-m.pageLines())
+
+	case "d", "ctrl+d":
+		m.scrollBy(m.halfPageLines())
+
+	case "u", "ctrl+u":
+		m.scrollBy(-m.halfPageLines())
 
 	case "/":
 		cmd = m.startSearch()
@@ -189,11 +207,11 @@ func (m model) updatePicker(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case keyEnter:
 		cmd = m.closePicker(true)
 
-	case "up", "ctrl+p", "ctrl+k":
+	case keyUp, "ctrl+p", "ctrl+k":
 		m.picker.move(-1)
 		cmd = m.pickerMoved()
 
-	case "down", "ctrl+n", "ctrl+j":
+	case keyDown, "ctrl+n", "ctrl+j":
 		m.picker.move(1)
 		cmd = m.pickerMoved()
 
