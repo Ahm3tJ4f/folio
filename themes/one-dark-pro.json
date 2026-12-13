@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/ahm3tj4f/folio/main/docs/schema/theme.schema.json",
   "name": "One Dark Pro",
   "appearance": "dark",
-  "author": "One Dark Pro: Zed Theme Importer",
-  "source": "https://github.com/mordfustang21/zed-one-dark-pro",
+  "author": "Binaryify",
+  "source": "https://github.com/Binaryify/OneDark-Pro",
   "palette": {
     "paper": "#23272E",
     "panel": "#1E2227",

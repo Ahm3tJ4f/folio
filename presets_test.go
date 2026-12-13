@@ -21,6 +21,72 @@ import (
 //	go test . -run TestPresets -presets DIR:DIR
 var presetsFrom = flag.String("presets", "", "make the built-in themes again from the family files in these directories")
 
+// A credit names the author of the design of a family of built-in themes,
+// and where the design comes from.
+type credit struct {
+	prefix, author, source string
+}
+
+// credits gives the credit of each built-in theme, by the start of its ID.
+// The first credit that matches wins.
+var credits = []credit{
+	{"ayu-glass-", "jansol", "https://github.com/jansol"},
+	{"ayu-", "Ike Ku", "https://github.com/ayu-theme/ayu-colors"},
+	{"catppuccin-espresso", "Jens Lystad", "https://github.com/jenslys"},
+	{"catppuccin-iced-latte", "Jens Lystad", "https://github.com/jenslys"},
+	{"catppuccin-", "Catppuccin", "https://github.com/catppuccin/catppuccin"},
+	{"carbonfox", "EdenEast", "https://github.com/EdenEast/nightfox.nvim"},
+	{"dawnfox", "EdenEast", "https://github.com/EdenEast/nightfox.nvim"},
+	{"dayfox", "EdenEast", "https://github.com/EdenEast/nightfox.nvim"},
+	{"duskfox", "EdenEast", "https://github.com/EdenEast/nightfox.nvim"},
+	{"nightfox", "EdenEast", "https://github.com/EdenEast/nightfox.nvim"},
+	{"nordfox", "EdenEast", "https://github.com/EdenEast/nightfox.nvim"},
+	{"terafox", "EdenEast", "https://github.com/EdenEast/nightfox.nvim"},
+	{"dracula", "Zeno Rocha", "https://draculatheme.com"},
+	{"github-", "GitHub", "https://github.com/primer/github-vscode-theme"},
+	{"gruvbox-", "Pavel Pertsev", "https://github.com/morhetz/gruvbox"},
+	{"jetbrains-", "JetBrains", "https://www.jetbrains.com"},
+	{"macos-classic-", "huacnlee", "https://github.com/huacnlee"},
+	{"one-dark-pro", "Binaryify", "https://github.com/Binaryify/OneDark-Pro"},
+	{"one-dark", "Atom", "https://github.com/atom/one-dark-syntax"},
+	{"one-light", "Atom", "https://github.com/atom/one-light-syntax"},
+	{"snazzy-theme", "Sindre Sorhus", "https://github.com/sindresorhus/hyper-snazzy"},
+	{"tokyo-night", "enkia", "https://github.com/enkia/tokyo-night-vscode-theme"},
+	{"vscode-dark-modern", "Microsoft", "https://github.com/microsoft/vscode"},
+}
+
+// creditOf returns the credit of the theme with the ID, and false if no
+// credit matches it. Such a theme keeps the author of its family file.
+func creditOf(id string) (credit, bool) {
+	for _, c := range credits {
+		if strings.HasPrefix(id, c.prefix) {
+			return c, true
+		}
+	}
+	return credit{}, false
+}
+
+// TestPresetCredits checks that each built-in theme gives the credit of
+// its design.
+func TestPresetCredits(t *testing.T) {
+	for _, info := range Themes() {
+		c, ok := creditOf(info.ID)
+		if !ok {
+			continue
+		}
+		if info.Author != c.author || info.Source != c.source {
+			t.Errorf("%s: expected %q of %s, got %q of %s", info.ID, c.author, c.source, info.Author, info.Source)
+		}
+		theme, err := LookupTheme(info.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if theme.Author != c.author || theme.Source != c.source {
+			t.Errorf("%s: expected the file to give %q of %s, got %q of %s", info.ID, c.author, c.source, theme.Author, theme.Source)
+		}
+	}
+}
+
 // windowMark matches the part of the name of a theme that tells how its
 // window looks, such as "(Blur)" or "- opaque".
 var windowMark = regexp.MustCompile(`(?i)(\s*\[(heavy|light)\]|\s*\(blur\)|\s*-\s*(blurred|opaque)|\s+solid)$`)
@@ -91,6 +157,9 @@ func TestPresets(t *testing.T) {
 			c := candidate{theme: theme, file: file, opaque: opaque(data, theme.Name)}
 			theme.Source = source
 			theme.Name = plainName(theme.Name)
+			if credit, ok := creditOf(ThemeID(theme.Name)); ok {
+				theme.Author, theme.Source = credit.author, credit.source
+			}
 			candidates = append(candidates, c)
 		}
 	}

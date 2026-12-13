@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/ahm3tj4f/folio/main/docs/schema/theme.schema.json",
   "name": "Dawnfox",
   "appearance": "light",
-  "author": "cange",
-  "source": "https://github.com/cange/nightfox.zed",
+  "author": "EdenEast",
+  "source": "https://github.com/EdenEast/nightfox.nvim",
   "palette": {
     "paper": "#FAF4ED",
     "panel": "#EBE5DF",

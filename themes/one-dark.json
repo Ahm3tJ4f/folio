@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/ahm3tj4f/folio/main/docs/schema/theme.schema.json",
   "name": "One Dark",
   "appearance": "dark",
-  "author": "Zed Industries",
-  "source": "https://github.com/zed-industries/zed",
+  "author": "Atom",
+  "source": "https://github.com/atom/one-dark-syntax",
   "palette": {
     "paper": "#282C33",
     "panel": "#2F343E",

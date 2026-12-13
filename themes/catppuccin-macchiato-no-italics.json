@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/ahm3tj4f/folio/main/docs/schema/theme.schema.json",
   "name": "Catppuccin Macchiato - No Italics",
   "appearance": "dark",
-  "author": "Catppuccin <releases@catppuccin.com>",
-  "source": "https://github.com/catppuccin/zed",
+  "author": "Catppuccin",
+  "source": "https://github.com/catppuccin/catppuccin",
   "palette": {
     "paper": "#24273A",
     "panel": "#1E2030",

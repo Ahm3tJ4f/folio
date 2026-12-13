@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/ahm3tj4f/folio/main/docs/schema/theme.schema.json",
   "name": "JetBrains Light",
   "appearance": "light",
-  "author": "Artem Evsevev <artem@qrsoft.ru>",
-  "source": "https://github.com/artemevsevev/zed-theme-jetbrains",
+  "author": "JetBrains",
+  "source": "https://www.jetbrains.com",
   "palette": {
     "paper": "#FFFFFF",
     "panel": "#F7F8FA",

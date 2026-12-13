@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/ahm3tj4f/folio/main/docs/schema/theme.schema.json",
   "name": "Catppuccin Espresso",
   "appearance": "dark",
-  "author": "Jens Lystad <jens@lystad.io>",
-  "source": "https://github.com/jenslys/zed-catppuccin-blur",
+  "author": "Jens Lystad",
+  "source": "https://github.com/jenslys",
   "palette": {
     "paper": "#000000",
     "panel": "#1E2030",

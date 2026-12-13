@@ -3,7 +3,7 @@
   "name": "macOS Classic Dark",
   "appearance": "dark",
   "author": "huacnlee",
-  "source": "https://github.com/huacnlee/zed-theme-macos-classic",
+  "source": "https://github.com/huacnlee",
   "palette": {
     "paper": "#131313",
     "panel": "#1E1D1E",

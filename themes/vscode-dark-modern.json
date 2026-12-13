@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/ahm3tj4f/folio/main/docs/schema/theme.schema.json",
   "name": "VSCode Dark Modern",
   "appearance": "dark",
-  "author": "kcamcam",
-  "source": "https://github.com/kcamcam/vscode_dark_modern.zed",
+  "author": "Microsoft",
+  "source": "https://github.com/microsoft/vscode",
   "palette": {
     "paper": "#1F1F1F",
     "panel": "#252526",
