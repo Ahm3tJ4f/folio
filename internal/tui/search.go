@@ -13,10 +13,15 @@ type match struct {
 	start, end int // the bytes of the match in the content of the viewport
 }
 
+// spaces matches a run of spaces in a query.
+var spaces = regexp.MustCompile(` +`)
+
 // pattern returns the expression that finds the query. The search ignores
-// case, unless the query has an upper-case letter.
+// case, unless the query has an upper-case letter. A space in the query
+// matches one space or more, so a search finds text in justified lines,
+// where the spaces are wider.
 func pattern(query string) *regexp.Regexp {
-	expr := regexp.QuoteMeta(query)
+	expr := spaces.ReplaceAllString(regexp.QuoteMeta(query), " +")
 	if strings.ToLower(query) == query {
 		expr = "(?i)" + expr
 	}

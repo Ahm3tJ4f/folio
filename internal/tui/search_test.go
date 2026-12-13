@@ -13,9 +13,12 @@ func TestPattern(t *testing.T) {
 		text  string
 		match bool
 	}{
-		{query: "word", text: "A Word", match: true},  // a lower-case query ignores case
-		{query: "Word", text: "a word", match: false}, // an upper-case letter makes case count
-		{query: "a.b", text: "axb", match: false},     // the query is not an expression
+		{query: "word", text: "A Word", match: true},                       // a lower-case query ignores case
+		{query: "Word", text: "a word", match: false},                      // an upper-case letter makes case count
+		{query: "a.b", text: "axb", match: false},                          // the query is not an expression
+		{query: "edge to edge", text: "from edge   to  edge", match: true}, // a space matches wider spaces
+		{query: "a+b c", text: "a+b    c", match: true},
+		{query: "ab", text: "a b", match: false},
 	}
 	for _, v := range tt {
 		if got := pattern(v.query).MatchString(v.text); got != v.match {
