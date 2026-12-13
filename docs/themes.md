@@ -195,17 +195,35 @@ To see all the keys of a theme with their values, run
 ### Change all themes
 
 The key `style` of the config file holds a part of a theme. Folio puts it
-on top of each theme that it uses. Use it to change one thing in all
-themes:
+on top of each theme that it uses. Use it to make folio your own, in any
+theme. `folio style set` changes it, one key or many keys at a time:
+
+```sh
+folio style set h2.color=orange h2.rule=below table.border=grid
+folio style set 'list.bullets=["▸","–"]' heading.uppercase=true
+folio style                 # print the style
+folio style reset h2.rule   # remove a key, or all keys without a name
+```
+
+The command writes the config file for you:
 
 ```jsonc
 // ~/.config/folio/config.json
 {
   "style": {
+    "h2": { "color": "orange", "rule": "below" },
     "table": { "border": "grid" }
   }
 }
 ```
+
+Folio checks the style with each theme of the settings before it writes
+it, and keeps the rest of the file as it is, with its comments. A pager or
+a viewer that is open shows each change at once. Add `--sample` to show a
+sample document in the viewer, with an element of each kind.
+
+A coding agent can do all this for you: tell it what you like. See
+[agents.md](agents.md#change-how-folio-looks).
 
 ### Errors
 
@@ -217,7 +235,11 @@ folio: /home/me/.config/folio/themes/night-shift.json: h2.colour: unknown key. D
 ```
 
 If a file in the themes directory has an error, folio shows a warning and
-uses the other themes.
+uses the other themes. `folio themes check` finds the problems of all your
+themes and of the style at one time.
+
+`folio themes reference` prints every key of a theme file. It is the same
+as the [theme reference](theme-reference.md).
 
 ## The built-in themes
 

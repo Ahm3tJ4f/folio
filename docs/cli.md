@@ -214,11 +214,26 @@ The viewer has all the keys of the pager, and these keys for documents:
 | `folio themes preview [NAME]...` | Show a sample document in each theme. `--all` shows all.      |
 | `folio themes show [NAME]`       | Print a theme as JSON. `--short` prints only the changes.     |
 | `folio themes new NAME`          | Write a new theme file. `--from NAME` sets the base theme.     |
+| `folio themes check [NAME]...`   | Find problems in themes. Without a name, check your themes and your style. |
+| `folio themes reference`         | Print every key of a theme file.                               |
 | `folio themes schema`            | Print the JSON schema of theme files.                          |
 
 Without a name, `show` and `preview` use the theme that folio uses now.
 `new` writes to the themes directory of the user. See
 [themes.md](themes.md).
+
+## Your style
+
+| Command                          | Result                                                         |
+| -------------------------------- | -------------------------------------------------------------- |
+| `folio style`                    | Print your style as JSON.                                      |
+| `folio style set KEY=VALUE...`   | Change keys of your style, such as `h2.color=orange`.          |
+| `folio style set JSON`           | Change your style with a JSON merge patch. `-` reads stdin.    |
+| `folio style reset [KEY]...`     | Remove keys from your style. Without a key, remove all of it.  |
+
+Your style is a part of a theme that folio lays over every theme. Add
+`--sample` to show a sample document in the viewer after a change. See
+[themes.md](themes.md#change-all-themes).
 
 ## Other commands
 
@@ -226,6 +241,7 @@ Without a name, `show` and `preview` use the theme that folio uses now.
 | ------------------- | ---------------------------------------------------------- |
 | `folio config`      | Show the settings, the config file, and the themes directory. |
 | `folio config init` | Write a config file with the default settings.             |
+| `folio config set KEY VALUE` | Change one setting, and keep the rest of the file. |
 | `folio agents`      | Print the guide for coding agents.                         |
 | `folio mcp`         | Run folio as an MCP server. See [agents.md](agents.md#the-mcp-server). |
 | `folio completion SHELL` | Print the completion script for `bash`, `zsh`, `fish`, or `powershell`. |
@@ -258,7 +274,8 @@ The themes `auto`, `dark`, and `light` refer to `dark_theme` and
 other systems, `auto` follows the background color of the terminal.
 
 The key `style` holds a part of a theme. Folio puts it on top of each
-theme. This config file shows line numbers in code blocks for all themes:
+theme. Change it with `folio style set`. This config file shows line
+numbers in code blocks for all themes:
 
 ```jsonc
 {
@@ -267,6 +284,15 @@ theme. This config file shows line numbers in code blocks for all themes:
     "code_block": { "line_numbers": true }
   }
 }
+```
+
+`folio config set` changes one setting, and keeps the rest of the config
+file with its comments. It checks the new settings first. A pager or a
+viewer that is open takes the change at once:
+
+```sh
+folio config set theme tokyo-night
+folio config set width 90
 ```
 
 ### Files
