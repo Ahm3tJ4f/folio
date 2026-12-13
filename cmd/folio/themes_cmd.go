@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	_ "embed"
 
 	"github.com/ahm3tj4f/folio"
+	"github.com/ahm3tj4f/folio/internal/jsonc"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 )
@@ -43,6 +45,7 @@ in the config file. In the pager, press T to choose a theme.`,
   folio themes preview tokyo-night       look at a theme
   folio themes show gruvbox-dark         print a theme as JSON
   folio themes new mine --from dracula   start a theme of your own
+  folio themes save mine --use < t.json  save a whole theme, and use it
   folio themes check                     find problems in your themes
   folio themes reference                 every key of a theme file`,
 		Args: cobra.NoArgs,
@@ -53,7 +56,7 @@ in the config file. In the pager, press T to choose a theme.`,
 	cmd.Flags().BoolVar(&dark, "dark", false, "only the dark themes")
 	cmd.Flags().BoolVar(&light, "light", false, "only the light themes")
 	cmd.Flags().BoolVar(&flags.json, "json", false, "print the list as JSON")
-	cmd.AddCommand(themeShowCmd(), themePreviewCmd(), themeNewCmd(), themeCheckCmd(), themeSchemaCmd(), themeReferenceCmd())
+	cmd.AddCommand(themeShowCmd(), themePreviewCmd(), themeNewCmd(), themeSaveCmd(), themeCheckCmd(), themeSchemaCmd(), themeReferenceCmd())
 	return cmd
 }
 
@@ -275,6 +278,70 @@ Without --from, it extends the theme in use.`,
 	cmd.Flags().BoolVar(&force, "force", false, "write over a file that exists")
 	_ = cmd.RegisterFlagCompletionFunc("from", completeThemes)
 	return cmd
+}
+
+// themeSaveCmd returns the command that saves a whole theme from JSON.
+func themeSaveCmd() *cobra.Command {
+	var use bool
+	cmd := &cobra.Command{
+		Use:   "save NAME [FILE|-]",
+		Short: "Save a theme of your own from JSON",
+		Long: `Read a theme as JSON from the file, or from stdin, check it, and save it
+in the themes directory of the user with the name. A theme with the same
+name is written over. The JSON has the keys of a theme file, and can have
+comments. Give it "extends" to start from a theme and set only what is
+different.
+
+Nothing is saved if the theme has a problem. With --use, the theme becomes
+the theme of the settings, and a pager or a viewer that is open shows it.`,
+		Example: `  folio themes save "Harbor Night" --use <<'EOF'
+  {
+    "extends": "tokyo-night",
+    "palette": { "accent": "#F2A65A", "paper": "#0F1A24" },
+    "h2": { "rule": "below" }
+  }
+  EOF`,
+		Args: cobra.RangeArgs(1, 2),
+		RunE: func(_ *cobra.Command, args []string) error {
+			data, err := readInput(args[1:])
+			if err != nil {
+				return err
+			}
+			var theme map[string]any
+			if err := jsonc.Unmarshal(data, &theme); err != nil {
+				return fmt.Errorf("unable to read the theme: %w", err)
+			}
+			saved, err := saveTheme(args[0], theme, use)
+			if err != nil {
+				return err
+			}
+			if flags.json {
+				return writeJSON(saved)
+			}
+			fmt.Println(saved.File)
+			return nil
+		},
+	}
+	cmd.Flags().BoolVar(&use, "use", false, "make it the theme of the settings")
+	cmd.Flags().BoolVar(&flags.json, "json", false, "print where the theme is as JSON")
+	return cmd
+}
+
+// readInput returns the content of the file that the arguments name, or
+// of stdin if they name none or "-".
+func readInput(args []string) ([]byte, error) {
+	if len(args) == 0 || args[0] == "-" {
+		data, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return nil, fmt.Errorf("unable to read stdin: %w", err)
+		}
+		return data, nil
+	}
+	data, err := os.ReadFile(args[0])
+	if err != nil {
+		return nil, fmt.Errorf("unable to read %s: %w", args[0], errors.Unwrap(err))
+	}
+	return data, nil
 }
 
 // themeSchemaCmd returns the command that prints the JSON schema of theme

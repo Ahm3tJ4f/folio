@@ -312,6 +312,48 @@ func TestConfigInit(t *testing.T) {
 	}
 }
 
+// TestThemeSave checks that "folio themes save" saves a good theme from
+// stdin or a file, uses it with --use, and saves nothing that is bad.
+func TestThemeSave(t *testing.T) {
+	dir := t.TempDir()
+	env := []string{"FOLIO_CONFIG_DIR=" + dir}
+	theme := `{
+		// A comment is fine.
+		"extends": "tokyo-night",
+		"palette": {"accent": "#F2A65A"},
+		"layout": {"justify": true},
+	}`
+	r := runEnv(t, theme, env, "themes", "save", "Harbor Night", "--use")
+	file := filepath.Join(dir, "themes", "harbor-night.json")
+	if r.code != 0 || strings.TrimSpace(r.stdout) != file {
+		t.Fatalf("expected the path of the theme, got %d: %s%s", r.code, r.stdout, r.stderr)
+	}
+	saved, err := folio.LoadTheme(file)
+	if err != nil || saved.Name != "Harbor Night" || saved.Palette.Accent != "#F2A65A" || !saved.Layout.Justify {
+		t.Errorf("expected the theme in the file, got %v: %+v", err, saved)
+	}
+	s := defaultSettings()
+	if err := s.readFile(filepath.Join(dir, "config.json")); err != nil || s.Theme != "harbor-night" {
+		t.Errorf("expected --use to set the theme, got %q (%v)", s.Theme, err)
+	}
+
+	input := filepath.Join(t.TempDir(), "plain.json")
+	if err := os.WriteFile(input, []byte(`{"palette": {"accent": "red"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r := runEnv(t, "", env, "themes", "save", "Plain", input, "--json"); r.code != 0 || !strings.Contains(r.stdout, `"id": "plain"`) {
+		t.Errorf("expected the theme from the file, got %d: %s%s", r.code, r.stdout, r.stderr)
+	}
+
+	r = runEnv(t, `{"palette": {"acent": "red"}}`, env, "themes", "save", "Broken")
+	if r.code == 0 || !strings.Contains(r.stderr, `Did you mean "accent"?`) {
+		t.Errorf("expected an error about the key, got %d: %s", r.code, r.stderr)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "themes", "broken.json")); err == nil {
+		t.Error("expected a bad theme not to be saved")
+	}
+}
+
 // TestConfigSet checks that "folio config set" changes one setting, keeps
 // the comments of the file, and refuses a bad value.
 func TestConfigSet(t *testing.T) {
