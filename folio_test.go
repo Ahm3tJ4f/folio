@@ -497,3 +497,33 @@ func TestPageMargins(t *testing.T) {
 		t.Errorf("expected line 3 of the source at line 4 of the page, got %d", got)
 	}
 }
+
+// TestSpacing checks the blank lines that the layout and the headings put
+// between blocks: between paragraphs, between other blocks, after a
+// heading, and between the items of a loose list.
+func TestSpacing(t *testing.T) {
+	// The definition of a link between the paragraphs shows nothing, and
+	// does not change the space between them.
+	const doc = "## Part\n\nOne.\n\n[x]: https://example.com\n\nTwo.\n\n- A\n\n- B\n\n> Quote.\n>\n> More.\n"
+	render := func(patch string) string {
+		t.Helper()
+		theme, err := DefaultTheme(Dark).Patch([]byte(patch))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := RenderString(doc, WithTheme(theme), WithColorProfile(NoTTY), WithWidth(40))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(strings.Split(strings.TrimRight(out, "\n"), "\n"), "|")
+	}
+	for patch, want := range map[string]string{
+		`{"h2": {"rule": "none"}}`: "## Part||One.||Two.||• A||• B||▎ Quote.|▎|▎ More.",
+		`{"layout": {"paragraph_spacing": 0}, "h2": {"rule": "none", "space_after": 0}}`: "## Part|One.|Two.||• A||• B||▎ Quote.|▎ More.",
+		`{"layout": {"block_spacing": 2}, "h2": {"rule": "none", "space_after": 3}}`:     "## Part||||One.||Two.|||• A|||• B|||▎ Quote.|▎|▎ More.",
+	} {
+		if got := render(patch); got != want {
+			t.Errorf("%s:\nexpected %q\n     got %q", patch, want, got)
+		}
+	}
+}

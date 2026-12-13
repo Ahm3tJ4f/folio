@@ -43,7 +43,7 @@ func (l *layout) list(n *ast.List, f frame) []line {
 		marker += " "
 
 		if item != n.FirstChild() && !n.IsTight {
-			lines = append(lines, line{src: l.doc.lineOf(item)})
+			lines = appendBlank(lines, max(0, l.theme.Layout.BlockSpacing), l.doc.lineOf(item))
 		}
 		lines = append(lines, l.listItem(item, l.styled(marker, markerStyle), ansi.StringWidth(marker), itemFrame, f, n.IsTight)...)
 		number++
@@ -84,7 +84,7 @@ func (l *layout) listItem(item ast.Node, marker string, hang int, f, outer frame
 			continue
 		}
 		if len(lines) > 0 && !tight {
-			lines = append(lines, line{src: block[0].src})
+			lines = appendBlank(lines, max(0, l.theme.Layout.BlockSpacing), block[0].src)
 		}
 		if len(lines) == 0 {
 			// The marker takes the place of the indent on the first line.

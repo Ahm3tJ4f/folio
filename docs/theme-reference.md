@@ -80,6 +80,8 @@ The keys at the top of a theme file. The key `heading` sets the keys of `h1` to 
 | `margin` | number from 0 to 40 | The least space at the left and at the right of the text column, in cells. With align left, it is the space at the left. The default is 3. |
 | `margin_top` | number from 0 to 20 | The number of blank lines above the page. |
 | `margin_bottom` | number from 0 to 20 | The number of blank lines below the page. |
+| `block_spacing` | number from 0 to 8 | The number of blank lines between blocks, such as a paragraph and a list, and between the items of a loose list. Headings have space_before and space_after. The default is 1. |
+| `paragraph_spacing` | number from 0 to 8 | The number of blank lines between two paragraphs. The default is 1. Books use 0, with paragraph_indent. |
 
 ## Style
 
@@ -116,6 +118,7 @@ It has all the keys of [Style](#style), and these keys:
 | `rule_glyph` | string | The character that the rule is made of. The default is ─. |
 | `rule_color` | [color](#colors) | The color of the rule. The default is the color of the heading. |
 | `space_before` | number from 0 to 8 | The number of blank lines before the heading. The least that folio shows is 1. |
+| `space_after` | number from 0 to 8 | The number of blank lines between the heading and the block below it. The default is 1. |
 
 ## BlockquoteStyle
 

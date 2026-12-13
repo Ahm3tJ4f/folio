@@ -107,6 +107,9 @@ type LayoutStyle struct {
 
 	MarginTop    int `json:"margin_top" min:"0" max:"20" desc:"The number of blank lines above the page."`
 	MarginBottom int `json:"margin_bottom" min:"0" max:"20" desc:"The number of blank lines below the page."`
+
+	BlockSpacing     int `json:"block_spacing" min:"0" max:"8" desc:"The number of blank lines between blocks, such as a paragraph and a list, and between the items of a loose list. Headings have space_before and space_after. The default is 1."`
+	ParagraphSpacing int `json:"paragraph_spacing" min:"0" max:"8" desc:"The number of blank lines between two paragraphs. The default is 1. Books use 0, with paragraph_indent."`
 }
 
 // An InlineStyle is the style of a piece of text in a line, with text
@@ -146,6 +149,7 @@ type HeadingStyle struct {
 	RuleGlyph   string `json:"rule_glyph,omitempty" desc:"The character that the rule is made of. The default is ─."`
 	RuleColor   Color  `json:"rule_color,omitempty" desc:"The color of the rule. The default is the color of the heading."`
 	SpaceBefore int    `json:"space_before,omitempty" min:"0" max:"8" desc:"The number of blank lines before the heading. The least that folio shows is 1."`
+	SpaceAfter  int    `json:"space_after" min:"0" max:"8" desc:"The number of blank lines between the heading and the block below it. The default is 1."`
 }
 
 // A BlockquoteStyle is the style of block quotes: the text, and the bar
@@ -309,7 +313,7 @@ func baseTheme() *Theme {
 		Appearance: Dark,
 		Palette:    flexokiDark,
 
-		Layout: LayoutStyle{Align: AlignCenter, Margin: sideMargin},
+		Layout: LayoutStyle{Align: AlignCenter, Margin: sideMargin, BlockSpacing: 1, ParagraphSpacing: 1},
 
 		Title:         Style{Color: "strong", Bold: true},
 		Text:          Style{Color: "text"},
@@ -324,12 +328,12 @@ func baseTheme() *Theme {
 		Footnote:      Style{Color: "link"},
 		Term:          Style{Color: "strong", Bold: true},
 
-		H1: HeadingStyle{Style: Style{Color: "strong", Bold: true}, SpaceBefore: 2},
-		H2: HeadingStyle{Style: Style{Color: "accent", Bold: true}, Rule: RuleFill, RuleColor: "faint", SpaceBefore: 2},
-		H3: HeadingStyle{Style: Style{Color: "purple", Bold: true}, Prefix: "◆ "},
-		H4: HeadingStyle{Style: Style{Color: "green", Bold: true}, Prefix: "◇ "},
-		H5: HeadingStyle{Style: Style{Color: "yellow", Bold: true}, Prefix: "› "},
-		H6: HeadingStyle{Style: Style{Color: "muted", Italic: true}},
+		H1: HeadingStyle{Style: Style{Color: "strong", Bold: true}, SpaceBefore: 2, SpaceAfter: 1},
+		H2: HeadingStyle{Style: Style{Color: "accent", Bold: true}, Rule: RuleFill, RuleColor: "faint", SpaceBefore: 2, SpaceAfter: 1},
+		H3: HeadingStyle{Style: Style{Color: "purple", Bold: true}, Prefix: "◆ ", SpaceAfter: 1},
+		H4: HeadingStyle{Style: Style{Color: "green", Bold: true}, Prefix: "◇ ", SpaceAfter: 1},
+		H5: HeadingStyle{Style: Style{Color: "yellow", Bold: true}, Prefix: "› ", SpaceAfter: 1},
+		H6: HeadingStyle{Style: Style{Color: "muted", Italic: true}, SpaceAfter: 1},
 
 		Blockquote: BlockquoteStyle{
 			Style:    Style{Color: "muted", Italic: true},

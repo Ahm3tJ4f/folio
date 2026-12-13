@@ -125,8 +125,9 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 	}
 	doc.warm()
 	blocks := doc.blocks()
+	var prev ast.Node
 	for _, n := range blocks {
-		lines = l.appendBlock(lines, n, f)
+		lines, prev = l.appendBlock(lines, prev, n, f)
 	}
 	if !doc.whole() {
 		lines = l.appendNotes(lines, blocks, f)
@@ -283,23 +284,25 @@ func (l *layout) title(f frame) line {
 // with space between them.
 func (l *layout) stack(first ast.Node, f frame) []line {
 	var lines []line
+	var prev ast.Node
 	for n := first; n != nil; n = n.NextSibling() {
-		lines = l.appendBlock(lines, n, f)
+		lines, prev = l.appendBlock(lines, prev, n, f)
 	}
 	return lines
 }
 
 // appendBlock sets the block n and puts it below the lines, after the
-// space that the block asks for.
-func (l *layout) appendBlock(lines []line, n ast.Node, f frame) []line {
+// space between the block prev, which the lines end with, and n. It
+// returns the lines, and the block that they end with now.
+func (l *layout) appendBlock(lines []line, prev, n ast.Node, f frame) ([]line, ast.Node) {
 	block := l.block(n, f)
 	if len(block) == 0 {
-		return lines
+		return lines, prev
 	}
 	if len(lines) > 0 {
-		lines = appendBlank(lines, l.spaceBefore(n), block[0].src)
+		lines = appendBlank(lines, l.gap(prev, n), block[0].src)
 	}
-	return append(lines, block...)
+	return append(lines, block...), n
 }
 
 // appendBlank puts n blank lines that show the source line below the
@@ -311,12 +314,21 @@ func appendBlank(lines []line, n, src int) []line {
 	return lines
 }
 
-// spaceBefore returns the number of blank lines before the block n.
-func (l *layout) spaceBefore(n ast.Node) int {
+// gap returns the number of blank lines between the block prev and the
+// block n below it. The block prev is nil if n is the first block below
+// the title.
+func (l *layout) gap(prev, n ast.Node) int {
 	if h, ok := n.(*ast.Heading); ok {
 		return max(1, l.theme.heading(h.Level).SpaceBefore)
 	}
-	return 1
+	if h, ok := prev.(*ast.Heading); ok {
+		return max(0, l.theme.heading(h.Level).SpaceAfter)
+	}
+	_, prevParagraph := prev.(*ast.Paragraph)
+	if _, paragraph := n.(*ast.Paragraph); paragraph && prevParagraph {
+		return max(0, l.theme.Layout.ParagraphSpacing)
+	}
+	return max(0, l.theme.Layout.BlockSpacing)
 }
 
 // block sets the block n in the frame.
@@ -618,8 +630,9 @@ func (l *layout) alert(n *ast.Blockquote, style *AlertStyle, rest ast.Node, f fr
 	if rest != nil {
 		lines = append(lines, l.set(l.inlineText(rest, f.base), inner, AlignLeft, src)...)
 	}
-	for c := n.FirstChild().NextSibling(); c != nil; c = c.NextSibling() {
-		lines = l.appendBlock(lines, c, inner)
+	prev := n.FirstChild()
+	for c := prev.NextSibling(); c != nil; c = c.NextSibling() {
+		lines, prev = l.appendBlock(lines, prev, c, inner)
 	}
 	return l.beside(bar, color, lines, f)
 }
