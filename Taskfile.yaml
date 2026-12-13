@@ -36,6 +36,11 @@ tasks:
     cmds:
       - go test . -run '^$' -bench . -benchmem {{.CLI_ARGS}}
 
+  assets:
+    desc: Draw the pictures of the README again from the real pager
+    cmds:
+      - go test ./internal/tui -run TestAssets -count=1 -assets ../../docs/images
+
   generate:
     desc: Write the JSON schema of theme files
     cmds:
