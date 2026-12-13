@@ -298,13 +298,6 @@ func loadTheme(name string) (*folio.Theme, error) {
 // printPage prints the page. On a terminal, the text column is centered, as
 // in the pager.
 func printPage(src *source, doc *folio.Document, tty bool) error {
-	width, screen, margin := cfg.Width, 0, 0
-	if w, _, err := term.GetSize(int(os.Stdout.Fd())); tty && err == nil {
-		screen = w
-		width = folio.Measure(w, cfg.Width)
-		margin = folio.Margin(w, width)
-	}
-
 	var opts []folio.Option
 	if tty && src.name != "" && flags.section == "" && flags.lines == "" {
 		opts = append(opts, folio.WithTitle(src.name))
@@ -312,9 +305,20 @@ func printPage(src *source, doc *folio.Document, tty bool) error {
 	if flags.paper {
 		opts = append(opts, folio.WithPaper(true), folio.WithMargin(1))
 	}
-	r, err := newRenderer(width, colorProfile(), opts...)
+	r, err := newRenderer(cfg.Width, colorProfile(), opts...)
 	if err != nil {
 		return err
+	}
+	// On a terminal, the column sits on the screen as the layout of the
+	// theme says, as in the pager.
+	screen, margin := 0, 0
+	if w, _, err := term.GetSize(int(os.Stdout.Fd())); tty && err == nil {
+		screen = w
+		width := r.Measure(w, cfg.Width)
+		margin = r.Margin(w, width)
+		if r, err = r.With(folio.WithWidth(width)); err != nil {
+			return fmt.Errorf("unable to set the width: %w", err)
+		}
 	}
 	page, renderErr := r.RenderDocument(doc)
 

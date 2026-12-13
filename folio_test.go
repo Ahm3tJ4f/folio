@@ -439,3 +439,39 @@ func TestFootnoteSourceLines(t *testing.T) {
 		}
 	}
 }
+
+// TestColumn checks where the layout of a theme puts the text column on
+// screens of a few widths.
+func TestColumn(t *testing.T) {
+	tt := []struct {
+		name                         string
+		patch                        string
+		screen, limit, width, margin int
+	}{
+		{"centered", `{}`, 100, 78, 78, 11},
+		{"narrow screen", `{}`, 60, 78, 54, 3},
+		{"wide margin", `{"layout": {"margin": 10}}`, 90, 78, 70, 10},
+		{"at the left", `{"layout": {"align": "left", "margin": 4}}`, 120, 78, 78, 4},
+		{"no margin", `{"layout": {"align": "left", "margin": 0}}`, 60, 78, 60, 0},
+		{"tiny screen", `{"layout": {"margin": 30}}`, 40, 78, MinMeasure, 10},
+	}
+	for _, tc := range tt {
+		t.Run(tc.name, func(t *testing.T) {
+			theme, err := DefaultTheme(Dark).Patch([]byte(tc.patch))
+			if err != nil {
+				t.Fatal(err)
+			}
+			r, err := New(WithTheme(theme))
+			if err != nil {
+				t.Fatal(err)
+			}
+			width := r.Measure(tc.screen, tc.limit)
+			if margin := r.Margin(tc.screen, width); width != tc.width || margin != tc.margin {
+				t.Errorf("expected a column of %d cells at %d, got %d cells at %d", tc.width, tc.margin, width, margin)
+			}
+		})
+	}
+	if Measure(100, 78) != 78 || Margin(100, 78) != 11 {
+		t.Error("expected the functions of the package to keep the standard layout")
+	}
+}

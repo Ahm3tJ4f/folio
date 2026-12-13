@@ -172,6 +172,22 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 	return page, l.err
 }
 
+// Measure returns the width of the text column on a screen that is width
+// cells wide, in the layout of the theme: the screen less the margins of
+// the layout, at most limit cells, and at least [MinMeasure]. A limit of
+// zero or less is no limit. A program that shows pages, such as a pager,
+// sets the width of the renderer to it.
+func (r *Renderer) Measure(width, limit int) int {
+	return r.c.theme.Layout.measure(width, limit)
+}
+
+// Margin returns the space on the left of a text column that is measure
+// cells wide, on a screen that is width cells wide, in the layout of the
+// theme: in the middle of the screen, or at the left margin.
+func (r *Renderer) Margin(width, measure int) int {
+	return r.c.theme.Layout.margin(width, measure)
+}
+
 // Paint returns the line on the paper of the theme, filled to width cells.
 // A pager uses it to give the paper to the space around the page. If the
 // renderer does not paint the paper, Paint returns the line as it is. See

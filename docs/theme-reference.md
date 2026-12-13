@@ -21,6 +21,7 @@ The keys at the top of a theme file. The key `heading` sets the keys of `h1` to 
 | `source` | string | Where the theme comes from, such as the address of its repository. |
 | `extends` | string | The name of the theme that this theme starts from. The file then sets only the fields that are different. The default is the standard look of folio. |
 | `palette` | [Palette](#palette) | The named colors of the theme. Styles refer to these colors by name. |
+| `layout` | [LayoutStyle](#layoutstyle) | How the text sits on the screen: the margins, the space between blocks, and how lines fill the column. |
 | `title` | [Style](#style) | The name of the document above the page. |
 | `text` | [Style](#style) | Body text. |
 | `emphasis` | [Style](#style) | Emphasized text, such as *this*. |
@@ -70,6 +71,13 @@ The keys at the top of a theme file. The key `heading` sets the keys of `h1` to 
 | `blue` | [color](#colors) | Blue. |
 | `purple` | [color](#colors) | Purple. |
 | `magenta` | [color](#colors) | Magenta. |
+
+## LayoutStyle
+
+| Key | Value | Description |
+| --- | --- | --- |
+| `align` | `center`, `left` | Where the text column is on a screen that is wider than the column. The default is center. |
+| `margin` | number from 0 to 40 | The least space at the left and at the right of the text column, in cells. With align left, it is the space at the left. The default is 3. |
 
 ## Style
 

@@ -290,12 +290,12 @@ func (m *model) setViewportHeight() {
 
 // measure returns the width of the text column on the screen.
 func (m model) measure() int {
-	return folio.Measure(m.width, m.cfg.MaxWidth)
+	return m.renderer.Measure(m.width, m.cfg.MaxWidth)
 }
 
 // margin returns the space on the left of the text column.
 func (m model) margin() int {
-	return folio.Margin(m.width, m.page.Width)
+	return m.renderer.Margin(m.width, m.page.Width)
 }
 
 // setStyles styles the pager in the colors of the theme.

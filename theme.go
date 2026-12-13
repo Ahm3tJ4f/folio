@@ -35,6 +35,8 @@ type Theme struct {
 
 	Palette Palette `json:"palette" desc:"The named colors of the theme. Styles refer to these colors by name."`
 
+	Layout LayoutStyle `json:"layout" desc:"How the text sits on the screen: the margins, the space between blocks, and how lines fill the column."`
+
 	Title         Style       `json:"title,omitzero" desc:"The name of the document above the page."`
 	Text          Style       `json:"text,omitzero" desc:"Body text."`
 	Emphasis      Style       `json:"emphasis,omitzero" desc:"Emphasized text, such as *this*."`
@@ -95,6 +97,13 @@ type Palette struct {
 	Blue    Color `json:"blue" desc:"Blue."`
 	Purple  Color `json:"purple" desc:"Purple."`
 	Magenta Color `json:"magenta" desc:"Magenta."`
+}
+
+// A LayoutStyle tells how the text sits on the screen: where the column of
+// text is, and the space around it.
+type LayoutStyle struct {
+	Align  string `json:"align" enum:"center,left" desc:"Where the text column is on a screen that is wider than the column. The default is center."`
+	Margin int    `json:"margin" min:"0" max:"40" desc:"The least space at the left and at the right of the text column, in cells. With align left, it is the space at the left. The default is 3."`
 }
 
 // An InlineStyle is the style of a piece of text in a line, with text
@@ -296,6 +305,8 @@ func baseTheme() *Theme {
 		Name:       "Flexoki Dark",
 		Appearance: Dark,
 		Palette:    flexokiDark,
+
+		Layout: LayoutStyle{Align: AlignCenter, Margin: sideMargin},
 
 		Title:         Style{Color: "strong", Bold: true},
 		Text:          Style{Color: "text"},

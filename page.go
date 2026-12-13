@@ -82,20 +82,38 @@ func (p *Page) LineOf(n int) int {
 }
 
 // Measure returns the width of the text column on a screen that is width
-// cells wide. The column is at most limit cells wide and keeps a margin on
-// each side, but it never gets narrower than [MinMeasure]. A limit of zero
-// or less is no limit.
+// cells wide, in the standard layout. The column is at most limit cells
+// wide and keeps a margin on each side, but it never gets narrower than
+// [MinMeasure]. A limit of zero or less is no limit. [Renderer.Measure]
+// uses the layout of the theme.
 func Measure(width, limit int) int {
-	measure := max(MinMeasure, width-2*sideMargin)
+	return baseTheme().Layout.measure(width, limit)
+}
+
+// Margin returns the space on the left of a text column that is measure
+// cells wide, in the middle of a screen that is width cells wide. A column
+// that is wider than the screen starts at its left edge.
+// [Renderer.Margin] uses the layout of the theme.
+func Margin(width, measure int) int {
+	return max(0, (width-measure)/2)
+}
+
+// measure returns the width of the text column on a screen that is width
+// cells wide, in the layout. See [Measure].
+func (l LayoutStyle) measure(width, limit int) int {
+	measure := max(MinMeasure, width-2*max(0, l.Margin))
 	if limit > 0 {
 		measure = min(limit, measure)
 	}
 	return measure
 }
 
-// Margin returns the space on the left of a text column that is measure
-// cells wide, in the middle of a screen that is width cells wide. A column
-// that is wider than the screen starts at its left edge.
-func Margin(width, measure int) int {
-	return max(0, (width-measure)/2)
+// margin returns the space on the left of a text column that is measure
+// cells wide on a screen that is width cells wide, in the layout.
+func (l LayoutStyle) margin(width, measure int) int {
+	room := max(0, width-measure)
+	if l.Align == AlignLeft {
+		return min(max(0, l.Margin), room)
+	}
+	return room / 2
 }
