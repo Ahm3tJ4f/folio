@@ -291,7 +291,15 @@ func (m *model) moveTo(section string, line int) error {
 
 // remoteTheme sets the theme with the name.
 func (m *model) remoteTheme(name string) (tea.Cmd, error) {
-	if _, err := m.cfg.loadTheme(name); err != nil {
+	_, err := m.cfg.loadTheme(name)
+	if err != nil && m.cfg.Reload != nil {
+		// The theme can be new: an agent saves a theme file and asks
+		// for it before the change of the file is seen.
+		if _, reloadErr := m.cfg.Reload(); reloadErr == nil {
+			_, err = m.cfg.loadTheme(name)
+		}
+	}
+	if err != nil {
 		return nil, err
 	}
 	return m.setTheme(name), nil
