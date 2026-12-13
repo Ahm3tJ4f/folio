@@ -41,6 +41,11 @@ tasks:
     cmds:
       - go test ./internal/tui -run TestAssets -count=1 -assets ../../docs/images
 
+  dist:
+    desc: Build the release archives in dist/, such as task dist -- v0.1.0
+    cmds:
+      - scripts/dist.sh {{.CLI_ARGS}}
+
   generate:
     desc: Write the JSON schema of theme files
     cmds:
