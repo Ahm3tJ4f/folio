@@ -6,9 +6,21 @@ text is `text`. *Emphasis* is `emphasis`, **strong text** is `strong`,
 [link](https://example.com) is `link` and `link_url`, a key such as
 <kbd>Ctrl</kbd> is `key`, and a footnote[^1] is `footnote`.
 
+## The layout: layout
+
+The column of text sits on the screen as `layout.align` and `layout.margin`
+say, with `layout.margin_top` and `layout.margin_bottom` above and below
+the page. The width of the column is the setting `width`.
+
+This paragraph follows another one, so `layout.paragraph_indent` moves its
+first line. `layout.paragraph_spacing` is the space between two paragraphs,
+and `layout.block_spacing` the space between other blocks. With
+`layout.justify`, the lines reach both edges of the column.
+
 ## A heading of level 2: h2
 
 The key `heading` changes all the levels. The keys `h1` to `h6` change one.
+The space above a heading is `space_before`, and below it `space_after`.
 
 ### A heading of level 3: h3
 
