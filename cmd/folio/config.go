@@ -97,7 +97,9 @@ func themesDir() string {
 }
 
 // loadSettings returns the settings: the defaults, changed by the config
-// file, then by the environment, then by the flags that were given.
+// file, then by the environment, then by the flags that were given. With
+// no flags, it returns the settings of the config file and the
+// environment, as a program that runs for a long time reads them again.
 func loadSettings(flags *pflag.FlagSet) (settings, error) {
 	s := defaultSettings()
 	if configDir() != "" {
@@ -208,8 +210,11 @@ func (s *settings) readEnv(getenv func(string) string) error {
 }
 
 // readFlags changes the settings to what the flags say. Only the flags
-// that were given count.
+// that were given count. No flags change nothing.
 func (s *settings) readFlags(flags *pflag.FlagSet) error {
+	if flags == nil {
+		return nil
+	}
 	var err error
 	flags.Visit(func(f *pflag.Flag) {
 		switch f.Name {

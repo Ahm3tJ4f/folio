@@ -24,7 +24,14 @@ Use show_document to show a long answer, a plan, a report, or any document
 that is better read than scrolled past: the user reads it with good
 typography, an outline, search, and themes. Give a document the same id
 again to update it in place. Use viewer_status to learn what the user is
-reading, and the text that they selected, when they ask about "this part".`
+reading, and the text that they selected, when they ask about "this part".
+
+The user can make folio look the way they like, and you can do it for them.
+When they ask for a change to how documents look, such as other colors,
+heading marks, bullets, or table lines, read get_style, find the keys in
+style_reference, and call set_style. Their style is laid over every theme
+and saved in their settings, and the viewer shows each change at once. For a
+whole new look, save_theme writes a theme of their own.`
 
 // An mcpTool is a tool of the server.
 type mcpTool struct {
@@ -42,8 +49,9 @@ func mcpCmd() *cobra.Command {
 		Short: "Run folio as an MCP server, so agents can show documents to you",
 		Long: `Run folio as a server of the Model Context Protocol on stdin and stdout.
 An agent that speaks MCP, such as Claude Code, can then show documents in
-the viewer of the terminal, update them, move the view, change the theme,
-and read what the user sees and selects.
+the viewer of the terminal, update them, move the view, and read what the
+user sees and selects. It can also change how folio looks for the user:
+their style over every theme, their theme, and themes of their own.
 
 Add it to Claude Code with:
 
@@ -86,7 +94,7 @@ func object(required []string, props map[string]any) map[string]any {
 func mcpTools() []mcpTool {
 	section := str(`A heading: its text, its slug ("#usage"), or a path ("Install > macOS").`)
 
-	return []mcpTool{
+	return append([]mcpTool{
 		{
 			Name: "show_document",
 			Description: "Show a markdown document to the user in the folio viewer in their terminal, without a file. " +
@@ -134,11 +142,27 @@ func mcpTools() []mcpTool {
 			},
 		},
 		{
-			Name:        "set_theme",
-			Description: "Change the theme of the folio viewer. Use list_themes to see the themes.",
-			InputSchema: object([]string{"theme"}, map[string]any{"theme": str("The ID of a theme, such as tokyo-night.")}),
+			Name: "set_theme",
+			Description: "Change the theme of the folio viewer. Use list_themes to see the themes. " +
+				"With save, the theme is also saved in the settings of the user, so it stays.",
+			InputSchema: object([]string{"theme"}, map[string]any{
+				"theme": str("The ID of a theme, such as tokyo-night."),
+				"save":  boolean("Save the theme in the settings of the user."),
+			}),
 			call: func(args map[string]any) (string, error) {
-				return mcpSend(remote.Request{Cmd: remote.CmdTheme, Theme: argString(args, "theme")}, false)
+				name := argString(args, "theme")
+				if !argBool(args, "save") {
+					return mcpSend(remote.Request{Cmd: remote.CmdTheme, Theme: name}, false)
+				}
+				_ = addUserThemes()
+				if err := setConfig(keyTheme, name); err != nil {
+					return "", err
+				}
+				answer, err := mcpSend(remote.Request{Cmd: remote.CmdTheme, Theme: name}, false)
+				if errors.Is(err, remote.ErrNoViewer) {
+					return toolJSON(map[string]any{"saved": true, "theme": name})
+				}
+				return answer, err
 			},
 		},
 		{
@@ -146,6 +170,7 @@ func mcpTools() []mcpTool {
 			Description: "List the themes of folio, with their appearance (dark or light).",
 			InputSchema: object(nil, map[string]any{}),
 			call: func(map[string]any) (string, error) {
+				_ = addUserThemes() // a theme that save_theme wrote
 				var b strings.Builder
 				for _, info := range folio.Themes() {
 					fmt.Fprintf(&b, "%s (%s): %s\n", info.ID, info.Appearance, info.Name)
@@ -161,7 +186,7 @@ func mcpTools() []mcpTool {
 				return mcpSend(remote.Request{Cmd: remote.CmdClose, ID: argString(args, "id")}, false)
 			},
 		},
-	}
+	}, styleTools()...)
 }
 
 // mcpSend sends the request to the viewer, and returns its answer as

@@ -40,14 +40,14 @@ linters:
         - '^(paper|panel|highlight|text|strong|muted|faint|accent|link|red|orange|yellow|green|cyan|blue|purple|magenta)$'
         - '^(string|boolean|number|object|array|integer)$'
         - '^(source|name|author)$'
-        - '^(theme|section|markdown|description|type)$'
+        - '^(theme|style|section|markdown|description|type)$'
   exclusions:
     rules:
       - text: '(slog|log)\.\w+'
         linters:
           - noctx
       # These files hold tables of themes and of syntax names.
-      - path: '^(compile|convert|schema|theme)\.go$|^cmd/folio/mcp_cmd\.go$'
+      - path: '^(compile|convert|schema|theme)\.go$|^cmd/folio/mcp_(cmd|style)\.go$'
         linters:
           - goconst
     generated: lax

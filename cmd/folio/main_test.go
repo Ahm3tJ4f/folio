@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -581,6 +582,66 @@ func TestMCP(t *testing.T) {
 		if !strings.Contains(lines[v.line], v.want) {
 			t.Errorf("answer %d: expected %s, got %s", v.line+1, v.want, lines[v.line])
 		}
+	}
+}
+
+// TestMCPStyle checks the tools of the MCP server that change how folio
+// looks: the style, the reference of its keys, and themes of the user.
+func TestMCPStyle(t *testing.T) {
+	cfgDir := t.TempDir()
+	call := func(id int, name, args string) string {
+		return fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"method":"tools/call","params":{"name":%q,"arguments":%s}}`, id, name, args)
+	}
+	in := strings.Join([]string{
+		call(1, "set_style", `{"style": {"h2": {"color": "orange", "rule": "below"}, "list": {"bullets": ["▸"]}}}`),
+		call(2, "set_style", `{"style": {"h2": {"colr": "red"}}}`),
+		call(3, "reset_style", `{"keys": ["h2.rule"]}`),
+		call(4, "get_style", `{}`),
+		call(5, "style_reference", `{}`),
+		call(6, "save_theme", `{"name": "Harbor", "theme": {"extends": "tokyo-night", "palette": {"accent": "#F2A65A"}}, "use": true}`),
+		call(7, "save_theme", `{"name": "Broken", "theme": {"palette": {"acent": "red"}}}`),
+		call(8, "list_themes", `{}`),
+		call(9, "get_style", `{}`),
+	}, "\n") + "\n"
+	r := runEnv(t, in, []string{"FOLIO_CONFIG_DIR=" + cfgDir, "FOLIO_VIEWER=none"}, "mcp")
+
+	lines := strings.Split(strings.TrimSpace(r.stdout), "\n")
+	if len(lines) != 9 {
+		t.Fatalf("expected 9 answers, got %d: %s %s", len(lines), r.stdout, r.stderr)
+	}
+	for i, want := range []string{
+		`\"rule\": \"below\"`,
+		`Did you mean \"color\"?`,
+		`\"color\": \"orange\"`,
+		`\"dark_theme\": \"flexoki-dark\"`,
+		"# Theme reference",
+		`\"id\": \"harbor\"`,
+		`Did you mean \"accent\"?`,
+		"harbor (dark): Harbor",
+		`\"theme\": \"harbor\"`,
+	} {
+		if !strings.Contains(lines[i], want) {
+			t.Errorf("answer %d: expected %s, got %.300s", i+1, want, lines[i])
+		}
+	}
+	for _, i := range []int{1, 6} {
+		if !strings.Contains(lines[i], `"isError":true`) {
+			t.Errorf("answer %d: expected an error, got %.200s", i+1, lines[i])
+		}
+	}
+	if strings.Contains(lines[2], "below") {
+		t.Errorf("expected reset_style to remove h2.rule, got %s", lines[2])
+	}
+
+	s := defaultSettings()
+	if err := s.readFile(filepath.Join(cfgDir, "config.json")); err != nil {
+		t.Fatal(err)
+	}
+	if s.Theme != "harbor" {
+		t.Errorf("expected save_theme to set the theme, got %q", s.Theme)
+	}
+	if _, err := folio.LoadTheme(filepath.Join(cfgDir, "themes", "harbor.json")); err != nil {
+		t.Errorf("expected a good theme file, got %v", err)
 	}
 }
 
