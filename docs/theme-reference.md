@@ -78,6 +78,8 @@ The keys at the top of a theme file. The key `heading` sets the keys of `h1` to 
 | --- | --- | --- |
 | `align` | `center`, `left` | Where the text column is on a screen that is wider than the column. The default is center. |
 | `margin` | number from 0 to 40 | The least space at the left and at the right of the text column, in cells. With align left, it is the space at the left. The default is 3. |
+| `margin_top` | number from 0 to 20 | The number of blank lines above the page. |
+| `margin_bottom` | number from 0 to 20 | The number of blank lines below the page. |
 
 ## Style
 

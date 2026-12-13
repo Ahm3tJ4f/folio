@@ -475,3 +475,25 @@ func TestColumn(t *testing.T) {
 		t.Error("expected the functions of the package to keep the standard layout")
 	}
 }
+
+// TestPageMargins checks the blank lines that the layout puts above and
+// below the page, and that the lines of the source still map to the page.
+func TestPageMargins(t *testing.T) {
+	theme, err := DefaultTheme(Dark).Patch([]byte(`{"layout": {"margin_top": 2, "margin_bottom": 3}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := Render([]byte("# Title\n\nText.\n"), WithTheme(theme), WithColorProfile(NoTTY), WithMargin(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"", "", "", "# Title", "", "Text.", "", "", "", ""}
+	if strings.Join(page.Lines, "|") != strings.Join(want, "|") {
+		t.Errorf("expected %q, got %q", want, page.Lines)
+	}
+	// The margin above belongs to the first line of the source, and the
+	// blank line before a block to the block.
+	if got := page.LineOf(3); got != 4 || page.Lines[got+1] != "Text." {
+		t.Errorf("expected line 3 of the source at line 4 of the page, got %d", got)
+	}
+}

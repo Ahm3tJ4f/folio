@@ -1057,6 +1057,18 @@
           "maximum": 40,
           "minimum": 0,
           "type": "integer"
+        },
+        "margin_bottom": {
+          "description": "The number of blank lines below the page.",
+          "maximum": 20,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "margin_top": {
+          "description": "The number of blank lines above the page.",
+          "maximum": 20,
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "type": "object"

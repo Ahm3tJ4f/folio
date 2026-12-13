@@ -136,12 +136,13 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 	if len(lines) > 0 {
 		first, last = lines[0].src, lines[len(lines)-1].src
 	}
-	margin := r.cfg.margin
+	layout := l.theme.Layout
+	top, bottom := r.cfg.margin+max(0, layout.MarginTop), r.cfg.margin+max(0, layout.MarginBottom)
 
 	page := &Page{
 		Width:   r.cfg.width,
-		Lines:   make([]string, 0, len(lines)+2*margin),
-		sources: make([]int, 0, len(lines)+2*margin),
+		Lines:   make([]string, 0, len(lines)+top+bottom),
+		sources: make([]int, 0, len(lines)+top+bottom),
 	}
 	add := func(text string, width, src int) {
 		if width > r.cfg.width {
@@ -155,7 +156,7 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 		page.Lines = append(page.Lines, text)
 		page.sources = append(page.sources, src)
 	}
-	for range margin {
+	for range top {
 		add("", 0, first)
 	}
 	// A page shows the lines of the source in order, so that LineOf can
@@ -166,7 +167,7 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 		src = max(src, ln.src)
 		add(ln.text, ln.width, src)
 	}
-	for range margin {
+	for range bottom {
 		add("", 0, last)
 	}
 	return page, l.err

@@ -100,10 +100,13 @@ type Palette struct {
 }
 
 // A LayoutStyle tells how the text sits on the screen: where the column of
-// text is, and the space around it.
+// text is, and the space around it and in it.
 type LayoutStyle struct {
 	Align  string `json:"align" enum:"center,left" desc:"Where the text column is on a screen that is wider than the column. The default is center."`
 	Margin int    `json:"margin" min:"0" max:"40" desc:"The least space at the left and at the right of the text column, in cells. With align left, it is the space at the left. The default is 3."`
+
+	MarginTop    int `json:"margin_top" min:"0" max:"20" desc:"The number of blank lines above the page."`
+	MarginBottom int `json:"margin_bottom" min:"0" max:"20" desc:"The number of blank lines below the page."`
 }
 
 // An InlineStyle is the style of a piece of text in a line, with text
