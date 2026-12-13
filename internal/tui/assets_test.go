@@ -2,6 +2,7 @@ package tui
 
 import (
 	"bytes"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -434,25 +435,42 @@ func (s *split) say(text, note string) {
 // assetStyle shows an agent that changes the look of folio for the user,
 // and the viewer that shows each change at once.
 func assetStyle(t *testing.T) {
-	const left, right, h = 44, 66, 26
-	r := newRecorder(t, asset(t, "plan.md"), "plan.md", right, h)
+	const left, right, h = 44, 66, 30
+	r := newRecorder(t, asset(t, "note.md"), "plan.md", right, h)
 	// The pager reads the style as it reads the config file: through its
 	// settings, when they change.
-	style := "{}"
+	style := map[string]any{}
 	r.m.cfg.Reload = func() (Settings, error) { return Settings{Theme: assetTheme}, nil }
 	r.m.cfg.LoadTheme = func(name string) (*folio.Theme, error) {
 		theme, err := folio.LookupTheme(name)
 		if err != nil {
 			return nil, err
 		}
-		return theme.Patch([]byte(style))
+		patch, err := json.Marshal(style)
+		if err != nil {
+			return nil, err
+		}
+		return theme.Patch(patch)
 	}
-	r.ask(remote.Request{Cmd: remote.CmdGoto, Section: "risks"})
 	s := newSplit(r, left)
 	set := func(cmd, patch, note string) {
+		t.Helper()
 		s.command(cmd, note)
 		s.shot(500*time.Millisecond, note)
-		style = patch
+		var p map[string]any
+		if err := json.Unmarshal([]byte(patch), &p); err != nil {
+			t.Fatal(err)
+		}
+		for key, value := range p {
+			old, _ := style[key].(map[string]any)
+			if old == nil {
+				old = map[string]any{}
+			}
+			for k, v := range value.(map[string]any) { //nolint:forcetypeassert // a patch of the test
+				old[k] = v
+			}
+			style[key] = old
+		}
 		r.send(settingsChangedMsg{})
 		s.shot(3200*time.Millisecond, note)
 	}
@@ -463,15 +481,15 @@ func assetStyle(t *testing.T) {
 		`{"h2": {"color": "blue", "uppercase": true}, "table": {"border": "rounded"}}`,
 		"the agent sets it, and the page follows")
 
-	s.say("mark them with §, and give the tasks real boxes", "you say what you like")
-	set(`folio style set "h2.prefix=§ " list.task_todo=☐ list.task_done=☑`,
-		`{"h2": {"color": "blue", "uppercase": true, "prefix": "§ "}, "table": {"border": "rounded"}, "list": {"task_todo": "☐", "task_done": "☑"}}`,
-		"your style stays in every theme")
+	s.say("set the text like a book: justified, with indented paragraphs", "you say what you like")
+	set("folio style set layout.justify=true layout.paragraph_indent=3 layout.paragraph_spacing=0",
+		`{"layout": {"justify": true, "paragraph_indent": 3, "paragraph_spacing": 0}}`,
+		"the layout is yours too")
 
-	s.say("and green marks instead of orange", "you say what you like")
-	set("folio style set palette.accent=green",
-		`{"palette": {"accent": "green"}, "h2": {"color": "blue", "uppercase": true, "prefix": "§ "}, "table": {"border": "rounded"}, "list": {"task_todo": "☐", "task_done": "☑"}}`,
-		"folio checks each change before it saves it")
+	s.say("and real boxes for the tasks, with green marks", "you say what you like")
+	set("folio style set list.task_todo=☐ palette.accent=green",
+		`{"list": {"task_todo": "☐"}, "palette": {"accent": "green"}}`,
+		"your style stays in every theme")
 
 	write(t, "style.svg", termsvg.Picture{
 		Title:    "agent  ·  folio viewer",
