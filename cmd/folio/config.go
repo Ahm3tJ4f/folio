@@ -350,7 +350,7 @@ func (s *settings) loadTheme(name string) (*folio.Theme, error) {
 		return theme, nil
 	}
 	if theme, err = theme.Patch(s.Style); err != nil {
-		return nil, fmt.Errorf("unable to use the style of the config file: %w", err)
+		return nil, fmt.Errorf("unable to use the style: %w", err)
 	}
 	return theme, nil
 }

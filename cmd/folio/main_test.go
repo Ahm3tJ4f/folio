@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -350,6 +351,58 @@ func TestConfigSet(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(file); !bytes.Equal(after, data) {
 		t.Error("expected a bad value to leave the config file as it was")
+	}
+}
+
+// TestStyle checks that "folio style" changes the style of the config file
+// key by key, refuses a bad style, and removes keys.
+func TestStyle(t *testing.T) {
+	env := []string{"FOLIO_CONFIG_DIR=" + t.TempDir()}
+	style := func(args ...string) map[string]any {
+		t.Helper()
+		r := runEnv(t, "", env, append([]string{"style"}, args...)...)
+		if r.code != 0 {
+			t.Fatalf("style %v: %s", args, r.stderr)
+		}
+		var got map[string]any
+		if err := json.Unmarshal([]byte(r.stdout), &got); err != nil {
+			t.Fatalf("style %v: expected JSON, got %v: %s", args, err, r.stdout)
+		}
+		return got
+	}
+	if got := style(); len(got) != 0 {
+		t.Errorf("expected no style at first, got %v", got)
+	}
+	style("set", "h2.color=orange", "h2.rule=below", `list.bullets=["•","◦"]`, "code_block.line_numbers=true")
+	got := style("set", `{"h2": {"uppercase": true}, "table": {"border": "rounded"}}`)
+	want := map[string]any{
+		"h2":         map[string]any{"color": "orange", "rule": "below", "uppercase": true},
+		"list":       map[string]any{"bullets": []any{"•", "◦"}},
+		"code_block": map[string]any{"line_numbers": true},
+		"table":      map[string]any{"border": "rounded"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("expected the style %v, got %v", want, got)
+	}
+
+	for _, args := range [][]string{{"h2.colr=red"}, {"h2.color=orang"}, {"table.border=thick"}, {"h2"}} {
+		if r := runEnv(t, "", env, append([]string{"style", "set"}, args...)...); r.code == 0 {
+			t.Errorf("style set %v: expected an error", args)
+		}
+	}
+	if got := style(); !reflect.DeepEqual(got, want) {
+		t.Errorf("expected a bad style to change nothing, got %v", got)
+	}
+
+	got = style("reset", "h2.rule", "list", "code_block", "table")
+	if want := map[string]any{"h2": map[string]any{"color": "orange", "uppercase": true}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("expected the style %v, got %v", want, got)
+	}
+	if r := runEnv(t, "", env, "style", "reset"); r.code != 0 {
+		t.Fatal(r.stderr)
+	}
+	if got := style(); len(got) != 0 {
+		t.Errorf("expected no style after a reset, got %v", got)
 	}
 }
 
