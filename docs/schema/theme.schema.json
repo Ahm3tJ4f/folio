@@ -308,6 +308,8 @@
         },
         "padding": {
           "description": "The space on each side of the code, in cells.",
+          "maximum": 16,
+          "minimum": 0,
           "type": "integer"
         },
         "strikethrough": {
@@ -454,7 +456,9 @@
           "type": "string"
         },
         "space_before": {
-          "description": "The number of blank lines before the heading. The least is 1.",
+          "description": "The number of blank lines before the heading. The least that folio shows is 1.",
+          "maximum": 8,
+          "minimum": 0,
           "type": "integer"
         },
         "strikethrough": {
@@ -531,7 +535,9 @@
           "type": "string"
         },
         "space_before": {
-          "description": "The number of blank lines before the heading. The least is 1.",
+          "description": "The number of blank lines before the heading. The least that folio shows is 1.",
+          "maximum": 8,
+          "minimum": 0,
           "type": "integer"
         },
         "strikethrough": {
@@ -608,7 +614,9 @@
           "type": "string"
         },
         "space_before": {
-          "description": "The number of blank lines before the heading. The least is 1.",
+          "description": "The number of blank lines before the heading. The least that folio shows is 1.",
+          "maximum": 8,
+          "minimum": 0,
           "type": "integer"
         },
         "strikethrough": {
@@ -685,7 +693,9 @@
           "type": "string"
         },
         "space_before": {
-          "description": "The number of blank lines before the heading. The least is 1.",
+          "description": "The number of blank lines before the heading. The least that folio shows is 1.",
+          "maximum": 8,
+          "minimum": 0,
           "type": "integer"
         },
         "strikethrough": {
@@ -762,7 +772,9 @@
           "type": "string"
         },
         "space_before": {
-          "description": "The number of blank lines before the heading. The least is 1.",
+          "description": "The number of blank lines before the heading. The least that folio shows is 1.",
+          "maximum": 8,
+          "minimum": 0,
           "type": "integer"
         },
         "strikethrough": {
@@ -839,7 +851,9 @@
           "type": "string"
         },
         "space_before": {
-          "description": "The number of blank lines before the heading. The least is 1.",
+          "description": "The number of blank lines before the heading. The least that folio shows is 1.",
+          "maximum": 8,
+          "minimum": 0,
           "type": "integer"
         },
         "strikethrough": {
@@ -916,7 +930,9 @@
           "type": "string"
         },
         "space_before": {
-          "description": "The number of blank lines before the heading. The least is 1.",
+          "description": "The number of blank lines before the heading. The least that folio shows is 1.",
+          "maximum": 8,
+          "minimum": 0,
           "type": "integer"
         },
         "strikethrough": {
@@ -1142,6 +1158,8 @@
         },
         "indent": {
           "description": "How far a list in a list is moved to the right, in cells.",
+          "maximum": 16,
+          "minimum": 0,
           "type": "integer"
         },
         "marker": {

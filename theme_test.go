@@ -117,6 +117,8 @@ func TestParseTheme(t *testing.T) {
 		{`{"name": "x", "table": {"border": "dotted"}}`, `table.border`},
 		{`{"name": "x",, }`, `line 1`},
 		{`{"name": "x", "h1": {"bold": "yes"}}`, `h1.bold`},
+		{`{"name": "x", "list": {"indent": -2}}`, `list.indent: -2 is not from 0 to 16`},
+		{`{"name": "x", "code_block": {"padding": 99}}`, `code_block.padding: 99 is not from 0 to 16`},
 	} {
 		_, err := ParseTheme([]byte(v.file))
 		if err == nil || !strings.Contains(err.Error(), v.want) {

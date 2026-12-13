@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/alecthomas/chroma/v2"
@@ -189,8 +190,9 @@ func (c *compiled) resolvePalette() error {
 	return nil
 }
 
-// check reports the first color in the styles of the theme that is not a
-// color, and the first value that is not one of the values of its field.
+// check reports the colors in the styles of the theme that are not colors,
+// the values that are not one of the values of their field, and the
+// numbers that are out of the range of their field.
 func (c *compiled) check() error {
 	var errs []error
 	walkFields(reflect.ValueOf(c.theme).Elem(), "", func(path string, field reflect.StructField, v reflect.Value) {
@@ -204,12 +206,28 @@ func (c *compiled) check() error {
 			if enum := field.Tag.Get("enum"); enum != "" && value != "" && !slices.Contains(strings.Split(enum, ","), value) {
 				errs = append(errs, fmt.Errorf("%s: %q is not one of %s", path, value, strings.ReplaceAll(enum, ",", ", ")))
 			}
+		case int:
+			if low, high, ok := fieldRange(field); ok && (value < low || value > high) {
+				errs = append(errs, fmt.Errorf("%s: %d is not from %d to %d", path, value, low, high))
+			}
 		}
 	})
 	if len(errs) > 0 {
 		return fmt.Errorf("theme %q: %w", c.theme.Name, errors.Join(errs...))
 	}
 	return nil
+}
+
+// fieldRange returns the least and the greatest value of a number field,
+// from its tags min and max. It reports false if the field has no range.
+func fieldRange(field reflect.StructField) (low, high int, ok bool) {
+	minTag, maxTag := field.Tag.Get("min"), field.Tag.Get("max")
+	if minTag == "" || maxTag == "" {
+		return 0, 0, false
+	}
+	low, errLow := strconv.Atoi(minTag)
+	high, errHigh := strconv.Atoi(maxTag)
+	return low, high, errLow == nil && errHigh == nil
 }
 
 // walkFields calls fn for each field of the struct v that is not a struct

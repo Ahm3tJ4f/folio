@@ -133,7 +133,7 @@ type HeadingStyle struct {
 	Rule        string `json:"rule,omitempty" enum:"none,fill,below" desc:"The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line."`
 	RuleGlyph   string `json:"rule_glyph,omitempty" desc:"The character that the rule is made of. The default is ─."`
 	RuleColor   Color  `json:"rule_color,omitempty" desc:"The color of the rule. The default is the color of the heading."`
-	SpaceBefore int    `json:"space_before,omitempty" desc:"The number of blank lines before the heading. The least is 1."`
+	SpaceBefore int    `json:"space_before,omitempty" min:"0" max:"8" desc:"The number of blank lines before the heading. The least that folio shows is 1."`
 }
 
 // A BlockquoteStyle is the style of block quotes: the text, and the bar
@@ -164,7 +164,7 @@ type AlertStyle struct {
 type ListStyle struct {
 	Bullets  []string `json:"bullets,omitempty" desc:"The bullets of lists without numbers: one for each level. Deeper levels start again from the first."`
 	Marker   Style    `json:"marker,omitzero" desc:"Bullets, numbers, and task marks."`
-	Indent   int      `json:"indent,omitempty" desc:"How far a list in a list is moved to the right, in cells."`
+	Indent   int      `json:"indent,omitempty" min:"0" max:"16" desc:"How far a list in a list is moved to the right, in cells."`
 	TaskDone string   `json:"task_done,omitempty" desc:"The mark of a task that is done."`
 	TaskTodo string   `json:"task_todo,omitempty" desc:"The mark of a task that is not done."`
 	Done     Style    `json:"done,omitzero" desc:"The text of a task that is done."`
@@ -196,7 +196,7 @@ type TableStyle struct {
 type CodeBlockStyle struct {
 	Style
 	Caption     Style `json:"caption,omitzero" desc:"The name of the language above the code."`
-	Padding     int   `json:"padding" desc:"The space on each side of the code, in cells."`
+	Padding     int   `json:"padding" min:"0" max:"16" desc:"The space on each side of the code, in cells."`
 	LineNumbers bool  `json:"line_numbers,omitempty" desc:"Show the number of each line."`
 	LineNumber  Style `json:"line_number,omitzero" desc:"The numbers of the lines."`
 	Wrap        bool  `json:"wrap" desc:"Wrap long lines. If false, long lines are cut at the edge of the column."`

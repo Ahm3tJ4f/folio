@@ -105,7 +105,7 @@ It has all the keys of [Style](#style), and these keys:
 | `rule` | `none`, `fill`, `below` | The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line. |
 | `rule_glyph` | string | The character that the rule is made of. The default is ─. |
 | `rule_color` | [color](#colors) | The color of the rule. The default is the color of the heading. |
-| `space_before` | number | The number of blank lines before the heading. The least is 1. |
+| `space_before` | number from 0 to 8 | The number of blank lines before the heading. The least that folio shows is 1. |
 
 ## BlockquoteStyle
 
@@ -140,7 +140,7 @@ It has all the keys of [Style](#style), and these keys:
 | --- | --- | --- |
 | `bullets` | list of strings | The bullets of lists without numbers: one for each level. Deeper levels start again from the first. |
 | `marker` | [Style](#style) | Bullets, numbers, and task marks. |
-| `indent` | number | How far a list in a list is moved to the right, in cells. |
+| `indent` | number from 0 to 16 | How far a list in a list is moved to the right, in cells. |
 | `task_done` | string | The mark of a task that is done. |
 | `task_todo` | string | The mark of a task that is not done. |
 | `done` | [Style](#style) | The text of a task that is done. |
@@ -161,7 +161,7 @@ It has all the keys of [Style](#style), and these keys:
 | Key | Value | Description |
 | --- | --- | --- |
 | `caption` | [Style](#style) | The name of the language above the code. |
-| `padding` | number | The space on each side of the code, in cells. |
+| `padding` | number from 0 to 16 | The space on each side of the code, in cells. |
 | `line_numbers` | true or false | Show the number of each line. |
 | `line_number` | [Style](#style) | The numbers of the lines. |
 | `wrap` | true or false | Wrap long lines. If false, long lines are cut at the edge of the column. |

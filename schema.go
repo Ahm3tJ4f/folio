@@ -115,6 +115,9 @@ func addProperties(properties map[string]any, t reflect.Type) {
 		if enum := field.Tag.Get("enum"); enum != "" {
 			schema["enum"] = strings.Split(enum, ",")
 		}
+		if low, high, ok := fieldRange(field); ok {
+			schema["minimum"], schema["maximum"] = low, high
+		}
 		properties[name] = schema
 	}
 }

@@ -123,6 +123,9 @@ func refValue(field reflect.StructField) string {
 		}
 		return strings.Join(values, ", ")
 	}
+	if low, high, ok := fieldRange(field); ok {
+		return fmt.Sprintf("number from %d to %d", low, high)
+	}
 	t := field.Type
 	switch {
 	case t == reflect.TypeFor[Color]():
