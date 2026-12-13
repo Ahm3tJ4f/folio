@@ -1,31 +1,38 @@
 package folio
 
+// The built-in themes are made from theme family files: JSON files with a
+// list of themes, each with the colors of an editor and of its syntax. The
+// converter is only a part of the tests, which make the built-in themes
+// again: see TestPresets.
+
 import (
 	"errors"
 	"fmt"
 	"math"
 	"strings"
+	"testing"
 
 	"github.com/ahm3tj4f/folio/internal/jsonc"
 )
 
-// A zedFamily is a theme file of the Zed editor: a family of themes.
-type zedFamily struct {
-	Name   string     `json:"name"`
-	Author string     `json:"author"`
-	Themes []zedTheme `json:"themes"`
+// A familyFile is a theme file of an editor that holds a family of
+// themes, such as the dark and the light variant of one design.
+type familyFile struct {
+	Name   string        `json:"name"`
+	Author string        `json:"author"`
+	Themes []familyTheme `json:"themes"`
 }
 
-// A zedTheme is one theme of a Zed theme file.
-type zedTheme struct {
+// A familyTheme is one theme of a family file.
+type familyTheme struct {
 	Name       string         `json:"name"`
 	Appearance string         `json:"appearance"`
 	Style      map[string]any `json:"style"`
 }
 
-// zedSyntax tells which syntax style of folio each syntax style of Zed
-// sets.
-var zedSyntax = map[string]string{
+// familySyntax tells which syntax style of folio each syntax style of a
+// family file sets.
+var familySyntax = map[string]string{
 	"comment":          "comment",
 	"comment.doc":      "comment.doc",
 	"preproc":          "preproc",
@@ -54,42 +61,42 @@ var zedSyntax = map[string]string{
 	"emphasis.strong":  "strong",
 }
 
-// ThemesFromZed converts a theme file of the Zed editor to themes of
-// folio. A Zed theme file holds a family of themes, such as the dark and
-// the light variant of one design, so the result can be more than one
-// theme.
+// convertThemes converts a family file to themes of folio. The built-in
+// themes come from such files. A family file holds more than one theme,
+// such as the dark and the light variant of one design, so the result can
+// be more than one theme.
 //
 // Each theme takes its palette from the colors of the editor and of the
-// terminal of the Zed theme, and its syntax styles from the syntax styles
-// of the Zed theme. The other styles are the standard look of folio in the
-// new palette. Colors that Zed has no name for, such as orange, are made
-// from the colors that it has.
-func ThemesFromZed(data []byte) ([]*Theme, error) {
-	var family zedFamily
+// terminal of the source theme, and its syntax styles from the syntax
+// styles of the source theme. The other styles are the standard look of
+// folio in the new palette. Colors that the file has no name for, such as
+// orange, are made from the colors that it has.
+func convertThemes(data []byte) ([]*Theme, error) {
+	var family familyFile
 	if err := jsonc.Unmarshal(data, &family); err != nil {
-		return nil, fmt.Errorf("unable to read Zed theme: %w", err)
+		return nil, fmt.Errorf("unable to read the themes: %w", err)
 	}
 	if len(family.Themes) == 0 {
-		return nil, errors.New("unable to read Zed theme: the file has no themes. A Zed theme file has a list of themes in the key \"themes\"")
+		return nil, errors.New("unable to read the themes: the file has no list of themes in the key \"themes\"")
 	}
 
 	themes := make([]*Theme, 0, len(family.Themes))
-	for i, zed := range family.Themes {
-		if zed.Name == "" {
-			return nil, fmt.Errorf("unable to read Zed theme: themes[%d] has no name", i)
+	for i, source := range family.Themes {
+		if source.Name == "" {
+			return nil, fmt.Errorf("unable to read the themes: themes[%d] has no name", i)
 		}
-		theme := zed.convert()
+		theme := source.convert()
 		theme.Author = family.Author
 		if _, err := compile(theme, TrueColor); err != nil {
-			return nil, fmt.Errorf("unable to convert Zed theme: %w", err)
+			return nil, fmt.Errorf("unable to convert the theme: %w", err)
 		}
 		themes = append(themes, theme)
 	}
 	return themes, nil
 }
 
-// convert returns the theme of folio that looks like the Zed theme.
-func (z *zedTheme) convert() *Theme {
+// convert returns the theme of folio that looks like the source theme.
+func (z *familyTheme) convert() *Theme {
 	appearance := Dark
 	base := flexokiDark
 	if z.Appearance == Light {
@@ -140,7 +147,7 @@ func (z *zedTheme) convert() *Theme {
 	text = legible(text, 6)
 
 	// Strong text stands out from body text, muted text steps back from
-	// it, and faint text steps back further. The colors of the Zed theme
+	// it, and faint text steps back further. The colors of the source theme
 	// are taken only if they keep these steps.
 	strong := text.mix(extreme, 0.5)
 	muted := pick("", "text.muted")
@@ -180,7 +187,7 @@ func (z *zedTheme) convert() *Theme {
 	blue := pick(base.Blue, "terminal.ansi.blue", "info")
 	purple := pick(base.Purple, "terminal.ansi.magenta")
 
-	// Zed has no orange: take it from a style that often has it.
+	// A family file has no orange: take it from a style that often has it.
 	orange := red.mix(yellow, 0.5)
 	for _, key := range []string{
 		"syntax.constant", "syntax.number", "syntax.boolean", "syntax.attribute",
@@ -232,16 +239,16 @@ func (z *zedTheme) convert() *Theme {
 		Magenta:   hue(magenta),
 	})
 
-	// The syntax styles of the Zed theme take the place of the standard
-	// ones. What the Zed theme does not style keeps the color of names.
+	// The syntax styles of the source theme take the place of the standard
+	// ones. What the source theme does not style keeps the color of names.
 	syntax := map[string]Style{
 		"error":    {Color: "red"},
 		"inserted": {Color: "green"},
 		"deleted":  {Color: "red"},
 	}
 	styles, _ := z.Style["syntax"].(map[string]any)
-	for zedName, name := range zedSyntax {
-		entry, ok := styles[zedName].(map[string]any)
+	for sourceName, name := range familySyntax {
+		entry, ok := styles[sourceName].(map[string]any)
 		if !ok {
 			continue
 		}
@@ -273,11 +280,11 @@ func (z *zedTheme) convert() *Theme {
 	return theme
 }
 
-// color returns the first color that the style of the Zed theme has for
+// color returns the first color that the style of the source theme has for
 // one of the keys. A key that starts with "syntax." is the color of a
 // syntax style. A color that lets the background show through is mixed
 // with the paper.
-func (z *zedTheme) color(paper rcolor, keys ...string) (rcolor, bool) {
+func (z *familyTheme) color(paper rcolor, keys ...string) (rcolor, bool) {
 	for _, key := range keys {
 		var value string
 		if name, ok := strings.CutPrefix(key, "syntax."); ok {
@@ -340,4 +347,57 @@ func isOrange(c rcolor) bool {
 	}
 	hue := 60 * (g - b) / (high - low)
 	return hue >= 14 && hue <= 36
+}
+
+// TestConvertThemes checks that a family file turns into themes of folio
+// that keep its colors.
+func TestConvertThemes(t *testing.T) {
+	// The file has a comment and commas at the end of lists, as editors
+	// allow.
+	themes, err := convertThemes(readTestdata(t, "family.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(themes) != 2 {
+		t.Fatalf("expected 2 themes, got %d", len(themes))
+	}
+
+	dark := themes[0]
+	switch {
+	case dark.Name != "Test Dark" || dark.Appearance != Dark || dark.Author != "Someone":
+		t.Errorf("expected the name, the appearance, and the author, got %q, %q, %q", dark.Name, dark.Appearance, dark.Author)
+	case !strings.EqualFold(string(dark.Palette.Paper), "#1E1E2E"):
+		t.Errorf("expected the paper of the editor, got %q", dark.Palette.Paper)
+	case !strings.EqualFold(string(dark.Palette.Red), "#F38BA8"):
+		t.Errorf("expected the red of the terminal, got %q", dark.Palette.Red)
+	case !dark.Syntax["comment"].Italic || !dark.Syntax["function"].Bold:
+		t.Errorf("expected the font styles of the syntax, got %+v and %+v", dark.Syntax["comment"], dark.Syntax["function"])
+	case !strings.EqualFold(string(dark.Syntax["keyword"].Color), "#CBA6F7"):
+		t.Errorf("expected the color of keywords, got %q", dark.Syntax["keyword"].Color)
+	}
+
+	light := themes[1]
+	if light.Appearance != Light || !strings.EqualFold(string(light.Palette.Paper), "#EFF1F5") {
+		t.Errorf("expected a light theme on its background, got %q on %q", light.Appearance, light.Palette.Paper)
+	}
+	// The light theme gives few colors: the others come from the standard
+	// light look, and each is readable on the paper.
+	c, err := compile(light, TrueColor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, role := range paletteRoles {
+		if role == "paper" || role == "panel" || role == "highlight" || role == "faint" {
+			continue
+		}
+		if ratio := contrast(c.palette[Color(role)], c.paper); ratio < 3 {
+			t.Errorf("%s has a contrast of %.1f to the paper, expected 3 or more", role, ratio)
+		}
+	}
+
+	for _, bad := range []string{`{"themes": []}`, `{"themes": [{"style": {}}]}`, `not json`} {
+		if _, err := convertThemes([]byte(bad)); err == nil {
+			t.Errorf("%s: expected an error", bad)
+		}
+	}
 }

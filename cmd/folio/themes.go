@@ -26,13 +26,13 @@ var sample []byte
 var swatch = []folio.Color{"accent", "red", "orange", "yellow", "green", "cyan", "blue", "purple", "magenta"}
 
 // themesCmd returns the command that lists the themes, with the commands
-// that show, preview, import, and make themes below it.
+// that show, preview, and make themes below it.
 func themesCmd() *cobra.Command {
 	var dark, light bool
 	cmd := &cobra.Command{
 		Use:     "themes",
 		Aliases: []string{"theme"},
-		Short:   "List, preview, import, and make themes",
+		Short:   "List, preview, and make themes",
 		Long: `List the themes of folio: the ones that are built in, and the ones in the
 themes directory of the user.
 
@@ -42,8 +42,7 @@ in the config file. In the pager, press T to choose a theme.`,
   folio themes --dark --json             list the dark themes as JSON
   folio themes preview tokyo-night       look at a theme
   folio themes show gruvbox-dark         print a theme as JSON
-  folio themes new mine --from dracula   start a theme of your own
-  folio themes import ~/zed/my.json      turn a Zed theme into a folio theme`,
+  folio themes new mine --from dracula   start a theme of your own`,
 		Args: cobra.NoArgs,
 		RunE: func(*cobra.Command, []string) error {
 			return listThemes(dark, light)
@@ -52,7 +51,7 @@ in the config file. In the pager, press T to choose a theme.`,
 	cmd.Flags().BoolVar(&dark, "dark", false, "only the dark themes")
 	cmd.Flags().BoolVar(&light, "light", false, "only the light themes")
 	cmd.Flags().BoolVar(&flags.json, "json", false, "print the list as JSON")
-	cmd.AddCommand(themeShowCmd(), themePreviewCmd(), themeNewCmd(), themeImportCmd(), themeSchemaCmd())
+	cmd.AddCommand(themeShowCmd(), themePreviewCmd(), themeNewCmd(), themeSchemaCmd())
 	return cmd
 }
 
@@ -276,55 +275,6 @@ Without --from, it extends the theme in use.`,
 	return cmd
 }
 
-// themeImportCmd returns the command that turns Zed themes into folio
-// themes.
-func themeImportCmd() *cobra.Command {
-	var dir string
-	var force bool
-	cmd := &cobra.Command{
-		Use:   "import FILE...",
-		Short: "Turn Zed themes into folio themes",
-		Long: `Read the theme files of the Zed editor, and write each theme in them as
-a folio theme file to the themes directory of the user. One Zed file can
-hold more than one theme.
-
-Zed keeps the themes of its extensions in
-"~/Library/Application Support/Zed/extensions/installed" on macOS, and in
-"~/.local/share/zed/extensions/installed" on Linux.`,
-		Args: cobra.MinimumNArgs(1),
-		RunE: func(_ *cobra.Command, args []string) error {
-			if dir == "" {
-				dir = themesDir()
-			}
-			for _, arg := range args {
-				data, err := os.ReadFile(arg)
-				if err != nil {
-					return fmt.Errorf("unable to read %s: %w", arg, errors.Unwrap(err))
-				}
-				themes, err := folio.ThemesFromZed(data)
-				if err != nil {
-					return fmt.Errorf("unable to read %s: %w", arg, err)
-				}
-				for _, theme := range themes {
-					out, err := theme.DiffJSON(nil)
-					if err != nil {
-						return fmt.Errorf("unable to write theme %s: %w", theme.Name, err)
-					}
-					file := filepath.Join(dir, folio.ThemeID(theme.Name)+".json")
-					if err := writeNewFile(file, out, force); err != nil {
-						return err
-					}
-					fmt.Println(file)
-				}
-			}
-			return nil
-		},
-	}
-	cmd.Flags().StringVarP(&dir, "out", "o", "", "the directory to write to (default: the themes directory of the user)")
-	cmd.Flags().BoolVar(&force, "force", false, "write over files that exist")
-	return cmd
-}
-
 // themeSchemaCmd returns the command that prints the JSON schema of theme
 // files.
 func themeSchemaCmd() *cobra.Command {
@@ -343,7 +293,7 @@ check the keys of a theme file. A theme file names it in its "$schema" key.`,
 // writeNewFile writes the file and the directories above it. It does not
 // write over a file that exists, unless force is set.
 func writeNewFile(file string, data []byte, force bool) error {
-	if _, err := os.Stat(file); err == nil && !force { //nolint:gosec // the user names the file
+	if _, err := os.Stat(file); err == nil && !force {
 		return fmt.Errorf("%s exists. Use --force to write over it", file)
 	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("unable to write %s: %w", file, errors.Unwrap(err))

@@ -230,7 +230,6 @@ theme := folio.NewTheme("Sea", folio.Dark, folio.Palette{
 | `RegisterTheme(theme)`    | Add the theme to the list. A theme with the same ID is replaced. |
 | `AddThemeDir(dir)`        | Add the theme files of the directory. Folio reads a file when a program uses its theme. |
 | `ParseTheme(data)`        | Read a theme file. The file can extend a theme of the list. |
-| `ThemesFromZed(data)`     | Change a Zed theme file into themes of folio.              |
 
 ### Write a theme
 

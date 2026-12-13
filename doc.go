@@ -52,8 +52,9 @@
 // refer to these names. And [Theme.Syntax] colors code. To make a theme,
 // it is often enough to change the palette.
 //
-// Folio has more than seventy themes built in, made from the themes of the
-// Zed editor. [Themes] lists them, and [LookupTheme] finds one by name:
+// Folio has more than seventy themes built in, such as Catppuccin, Tokyo
+// Night, and Gruvbox. [Themes] lists them, and [LookupTheme] finds one by
+// name:
 //
 //	theme, err := folio.LookupTheme("gruvbox-dark")
 //
@@ -70,7 +71,6 @@
 //
 // [Theme.Patch] changes a theme in code in the same way, and [AddThemeDir]
 // adds the theme files of a directory to the list of themes.
-// [ThemesFromZed] turns a theme file of Zed into themes of folio.
 //
 // # Extensions
 //

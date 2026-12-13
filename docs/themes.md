@@ -2,8 +2,7 @@
 
 A theme tells how a page looks: its colors, and the marks that folio draws
 around the text, such as bullets and rules. This guide tells how to use
-the themes of folio, how to make a theme, and how to import a theme from
-the Zed editor.
+the themes of folio and how to make a theme.
 
 ## Use a theme
 
@@ -109,8 +108,8 @@ The command writes `~/.config/folio/themes/night-shift.json`:
 }
 ```
 
-The key `$schema` lets an editor, such as Zed or VS Code, complete and
-check the keys of the file.
+The key `$schema` lets an editor, such as VS Code, complete and check the
+keys of the file.
 
 ### Extends
 
@@ -220,37 +219,10 @@ folio: /home/me/.config/folio/themes/night-shift.json: h2.colour: unknown key. D
 If a file in the themes directory has an error, folio shows a warning and
 uses the other themes.
 
-## Import a theme from Zed
-
-Folio can change a theme of the Zed editor into a theme of folio. One Zed
-file can have more than one theme:
-
-```sh
-folio themes import ~/Downloads/my-theme.json
-```
-
-Folio writes one file for each theme to `~/.config/folio/themes`. The new
-files extend nothing, so you can change them as you like.
-
-Zed keeps the themes of its extensions in these directories:
-
-| System | Directory                                                |
-| ------ | -------------------------------------------------------- |
-| macOS  | `~/Library/Application Support/Zed/extensions/installed` |
-| Linux  | `~/.local/share/zed/extensions/installed`                |
-
-Each extension has its themes in its `themes` directory.
-
-Folio takes the colors of the editor, the terminal colors, and the syntax
-colors of the Zed theme. If the text of the Zed theme is hard to read on
-its background, folio makes it clearer. If the Zed theme does not have a
-color that folio needs, folio makes one from the other colors.
-
 ## The built-in themes
 
-The built-in themes are the Flexoki themes and the themes that come from
-Zed. Each theme file names its author and its source. Run
-`folio themes --json` to get the list with these fields.
+Each built-in theme names the author of its design and where the design
+comes from. Run `folio themes --json` to get the list with these fields.
 
 | Family           | Themes                                                                 |
 | ---------------- | ---------------------------------------------------------------------- |
@@ -272,16 +244,16 @@ Zed. Each theme file names its author and its source. Run
 
 ### Make the built-in themes again
 
-The program in `internal/genthemes` makes the built-in themes from Zed
-theme files. Some Zed themes have forms that differ only in how much of
-the desktop shows through the window, such as "Catppuccin Mocha (Blur)". A
-terminal page has no window of its own, so the program keeps only one form:
+The built-in themes are made from theme family files: JSON files with a
+list of themes, each with the colors of an editor and of its syntax. Some
+families have forms that differ only in how much of the desktop shows
+through the window, such as "Catppuccin Mocha (Blur)". A terminal page has
+no window of its own, so only one form stays:
 
 - If two themes have the same name without marks such as "(Blur)", the
-  program keeps the theme with an opaque window.
-- If two themes look the same, the program keeps the theme with the
-  shorter name.
+  theme with an opaque window stays.
+- If two themes look the same, the theme with the shorter name stays.
 
 ```sh
-go run ./internal/genthemes -out themes DIR_OR_FILE...
+task themes -- DIR:DIR...
 ```

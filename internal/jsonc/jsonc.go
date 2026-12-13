@@ -1,5 +1,5 @@
 // Package jsonc reads JSON with comments and trailing commas, as editors
-// such as Zed and VS Code write it in their settings.
+// such as VS Code write it in their settings.
 package jsonc
 
 import (

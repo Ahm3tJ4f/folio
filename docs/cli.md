@@ -214,12 +214,10 @@ The viewer has all the keys of the pager, and these keys for documents:
 | `folio themes preview [NAME]...` | Show a sample document in each theme. `--all` shows all.      |
 | `folio themes show [NAME]`       | Print a theme as JSON. `--short` prints only the changes.     |
 | `folio themes new NAME`          | Write a new theme file. `--from NAME` sets the base theme.     |
-| `folio themes import FILE...`    | Change Zed theme files into folio theme files.                 |
 | `folio themes schema`            | Print the JSON schema of theme files.                          |
 
 Without a name, `show` and `preview` use the theme that folio uses now.
-`new` and `import` write to the themes directory of the user. Use `-o DIR`
-to write the imported themes to a different directory. See
+`new` writes to the themes directory of the user. See
 [themes.md](themes.md).
 
 ## Other commands

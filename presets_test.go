@@ -1,43 +1,32 @@
-// Command genthemes makes the themes that are built into folio from theme
-// files of the Zed editor.
-//
-// Usage:
-//
-//	go run ./internal/genthemes -out themes FILE_OR_DIR...
-//
-// Each argument is a Zed theme file, or a directory with Zed extensions or
-// theme files in it. The command writes one theme file of folio for each
-// theme, and an index of all of them.
-package main
+package folio
 
 import (
 	"bytes"
 	"encoding/json"
 	"flag"
-	"fmt"
 	"io/fs"
-	"log"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+	"testing"
 
-	"github.com/ahm3tj4f/folio"
 	"github.com/ahm3tj4f/folio/internal/jsonc"
 )
 
-// zedSource is where the themes that are built into Zed come from.
-const zedSource = "https://github.com/zed-industries/zed"
+// presetsFrom makes the built-in themes again from the theme family files
+// in the directories, which are separated as in PATH:
+//
+//	go test . -run TestPresets -presets DIR:DIR
+var presetsFrom = flag.String("presets", "", "make the built-in themes again from the family files in these directories")
 
-var repository = regexp.MustCompile(`(?m)^repository\s*=\s*"([^"]+)"`)
-
-// windowMark matches the part of the name of a Zed theme that tells how its
+// windowMark matches the part of the name of a theme that tells how its
 // window looks, such as "(Blur)" or "- opaque".
 var windowMark = regexp.MustCompile(`(?i)(\s*\[(heavy|light)\]|\s*\(blur\)|\s*-\s*(blurred|opaque)|\s+solid)$`)
 
-// plainName returns the name of a Zed theme without the marks that tell
-// how its window looks. A page in a terminal has no window of its own.
+// plainName returns the name of a theme without the marks that tell how its
+// window looks. A page in a terminal has no window of its own.
 func plainName(name string) string {
 	for windowMark.MatchString(name) {
 		name = windowMark.ReplaceAllString(name, "")
@@ -48,38 +37,36 @@ func plainName(name string) string {
 	return name
 }
 
-func main() {
-	out := flag.String("out", "themes", "the directory to write the themes to")
-	flag.Parse()
-	log.SetFlags(0)
+// repository finds the address of the repository in the manifest of an
+// extension.
+var repository = regexp.MustCompile(`(?m)^repository\s*=\s*"([^"]+)"`)
+
+// TestPresets makes the built-in themes again. It runs only with -presets.
+func TestPresets(t *testing.T) {
+	if *presetsFrom == "" {
+		t.Skip("use -presets DIR:DIR to make the built-in themes again")
+	}
 
 	var files []string
-	for _, arg := range flag.Args() {
-		err := filepath.WalkDir(arg, func(path string, d fs.DirEntry, err error) error {
+	for _, dir := range filepath.SplitList(*presetsFrom) {
+		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
-			if !d.IsDir() && strings.HasSuffix(path, ".json") && (path == arg || filepath.Base(filepath.Dir(path)) == "themes" || filepath.Dir(path) == filepath.Clean(arg)) {
+			if !d.IsDir() && strings.HasSuffix(path, ".json") &&
+				(path == dir || filepath.Base(filepath.Dir(path)) == "themes" || filepath.Dir(path) == filepath.Clean(dir)) {
 				files = append(files, path)
 			}
 			return nil
 		})
 		if err != nil {
-			log.Fatal(err)
+			t.Fatal(err)
 		}
 	}
 	sort.Strings(files)
 
-	// The standard themes of folio are written by hand.
-	seen := map[string]string{
-		folio.DefaultDarkTheme:  "folio",
-		folio.DefaultLightTheme: "folio",
-	}
-	looks := map[string]string{}
-	var index []folio.ThemeInfo
-
 	type candidate struct {
-		theme  *folio.Theme
+		theme  *Theme
 		file   string
 		opaque bool
 	}
@@ -87,15 +74,14 @@ func main() {
 	for _, file := range files {
 		data, err := os.ReadFile(file)
 		if err != nil {
-			log.Fatal(err)
+			t.Fatal(err)
 		}
-		themes, err := folio.ThemesFromZed(data)
+		themes, err := convertThemes(data)
 		if err != nil {
-			log.Printf("skip %s: %v", file, err)
+			t.Logf("skip %s: %v", file, err)
 			continue
 		}
-
-		source := zedSource
+		source := ""
 		if manifest, err := os.ReadFile(filepath.Join(filepath.Dir(filepath.Dir(file)), "extension.toml")); err == nil {
 			if m := repository.FindSubmatch(manifest); m != nil {
 				source = string(m[1])
@@ -125,34 +111,41 @@ func main() {
 		return a < b
 	})
 
+	if err := os.RemoveAll("themes"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll("themes", 0o755); err != nil { //nolint:gosec // a directory of the repository
+		t.Fatal(err)
+	}
+	seen := map[string]string{DefaultDarkTheme: "folio", DefaultLightTheme: "folio"}
+	looks := map[string]string{}
+	var index []ThemeInfo
 	for _, c := range candidates {
-		theme, file := c.theme, c.file
-		id := folio.ThemeID(theme.Name)
+		theme := c.theme
+		id := ThemeID(theme.Name)
 		if from, ok := seen[id]; ok {
-			log.Printf("skip %q of %s: %s has a theme with this name", theme.Name, filepath.Base(file), filepath.Base(from))
+			t.Logf("skip %q of %s: %s has a theme with this name", theme.Name, filepath.Base(c.file), filepath.Base(from))
 			continue
 		}
 		look, _ := json.Marshal(struct {
-			Palette folio.Palette
-			Syntax  map[string]folio.Style
+			Palette Palette
+			Syntax  map[string]Style
 		}{theme.Palette, theme.Syntax})
 		if same, ok := looks[string(look)]; ok {
-			log.Printf("skip %q of %s: it looks the same as %q", theme.Name, filepath.Base(file), same)
+			t.Logf("skip %q of %s: it looks the same as %q", theme.Name, filepath.Base(c.file), same)
 			continue
 		}
 		looks[string(look)] = theme.Name
-		seen[id] = file
+		seen[id] = c.file
 
 		data, err := theme.DiffJSON(nil)
 		if err != nil {
-			log.Fatal(err)
+			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(*out, id+".json"), data, 0o644); err != nil { //nolint:gosec
-			log.Fatal(err)
+		if err := os.WriteFile(filepath.Join("themes", id+".json"), data, 0o644); err != nil { //nolint:gosec // a theme of the repository
+			t.Fatal(err)
 		}
-		index = append(index, folio.ThemeInfo{
-			ID: id, Name: theme.Name, Appearance: theme.Appearance, Author: theme.Author, Source: theme.Source,
-		})
+		index = append(index, ThemeInfo{ID: id, Name: theme.Name, Appearance: theme.Appearance, Author: theme.Author, Source: theme.Source})
 	}
 
 	sort.Slice(index, func(i, j int) bool { return index[i].ID < index[j].ID })
@@ -161,7 +154,7 @@ func main() {
 	for i, info := range index {
 		line, err := json.Marshal(info)
 		if err != nil {
-			log.Fatal(err)
+			t.Fatal(err)
 		}
 		b.WriteString("  ")
 		b.Write(line)
@@ -171,14 +164,14 @@ func main() {
 		b.WriteByte('\n')
 	}
 	b.WriteString("]\n")
-	if err := os.WriteFile(filepath.Join(*out, "index.json"), b.Bytes(), 0o644); err != nil { //nolint:gosec
-		log.Fatal(err)
+	if err := os.WriteFile(filepath.Join("themes", "index.json"), b.Bytes(), 0o644); err != nil { //nolint:gosec // the index of the repository
+		t.Fatal(err)
 	}
-	fmt.Printf("wrote %d themes to %s\n", len(index), *out)
+	t.Logf("wrote %d themes", len(index))
 }
 
-// opaque reports whether the window of the theme with the name, in the Zed
-// theme file, is opaque.
+// opaque reports whether the window of the theme with the name, in the
+// family file, is opaque.
 func opaque(data []byte, name string) bool {
 	var family struct {
 		Themes []struct {

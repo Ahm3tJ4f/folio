@@ -254,15 +254,6 @@ func TestThemeCommands(t *testing.T) {
 	if !json.Valid([]byte(r.stdout)) {
 		t.Error("expected the schema as JSON")
 	}
-
-	dir := t.TempDir()
-	r = run(t, "", "themes", "import", "-o", dir, filepath.Join("..", "..", "testdata", "zed.json"))
-	if r.code != 0 {
-		t.Fatalf("expected the import to work, got %s", r.stderr)
-	}
-	if _, err := folio.LoadTheme(filepath.Join(dir, "test-dark.json")); err != nil {
-		t.Error(err)
-	}
 }
 
 // TestConfigInit checks that a config file with an error does not stop

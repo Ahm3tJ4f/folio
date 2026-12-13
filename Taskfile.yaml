@@ -2,9 +2,6 @@
 
 version: '3'
 
-vars:
-  ZED_EXTENSIONS: '{{.HOME}}/Library/Application Support/Zed/extensions/installed'
-
 tasks:
   build:
     desc: Build the folio binary
@@ -52,19 +49,9 @@ tasks:
       - go generate ./...
 
   themes:
-    desc: Make the built-in themes again from the Zed themes on this machine
-    summary: |
-      Make the built-in themes again from Zed themes.
-
-      The themes that Zed has built in are not files. Extract them from the
-      Zed binary to a directory first, and give it as ZED_BUILTIN.
-      The extension themes come from ZED_EXTENSIONS.
-    requires:
-      vars: [ZED_BUILTIN]
+    desc: Make the built-in themes again from theme family files, such as task themes -- DIR:DIR
     cmds:
-      - rm -f themes/*.json
-      - echo '[]' > themes/index.json
-      - go run ./internal/genthemes -out themes "{{.ZED_BUILTIN}}" "{{.ZED_EXTENSIONS}}"/*
+      - go test . -run TestPresets -count=1 -presets "{{.CLI_ARGS}}"
 
   log:
     desc: Watch for folio logs
