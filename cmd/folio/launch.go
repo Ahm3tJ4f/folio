@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"sort"
 	"strings"
 	"time"
 
@@ -102,7 +103,7 @@ func launchViewer(name string) error {
 // the terminal that folio runs in. $FOLIO_LAUNCH can give the command: a
 // shell command, in which {} stands for the command of the viewer.
 func launchCommand(exe, name string) ([]string, error) {
-	viewer := []string{exe, "viewer", "--viewer", name}
+	viewer := append(viewerEnv(os.Environ()), exe, "viewer", "--viewer", name)
 	if custom := os.Getenv("FOLIO_LAUNCH"); custom != "" {
 		quoted := make([]string, len(viewer))
 		for i, arg := range viewer {
@@ -125,6 +126,29 @@ func launchCommand(exe, name string) ([]string, error) {
 	}
 	return nil, errors.New("folio cannot open a pane in this terminal: run \"folio viewer\" in a terminal, " +
 		"or set FOLIO_LAUNCH to a command that opens one, with {} for the command of the viewer")
+}
+
+// viewerEnv returns the start of the command of a viewer that gives it
+// the settings of folio in the environment: "env" and the variables, or
+// nothing if none is set. A terminal multiplexer starts a pane with its
+// own environment, so the viewer would lose them, such as the config
+// directory, and the directory of the socket that it must listen on.
+func viewerEnv(environ []string) []string {
+	var vars []string
+	for _, kv := range environ {
+		key, _, _ := strings.Cut(kv, "=")
+		switch {
+		case key == "FOLIO_LAUNCH", key == "FOLIO_VIEWER", strings.HasPrefix(key, "FOLIO_TEST_"):
+			// The viewer gets its name as a flag, and opens no pane.
+		case strings.HasPrefix(key, "FOLIO_"), key == "XDG_CONFIG_HOME", key == "XDG_RUNTIME_DIR":
+			vars = append(vars, kv)
+		}
+	}
+	if len(vars) == 0 {
+		return nil
+	}
+	sort.Strings(vars)
+	return append([]string{"env"}, vars...)
 }
 
 // shellQuote returns the argument quoted for sh.

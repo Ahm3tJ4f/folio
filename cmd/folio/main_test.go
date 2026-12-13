@@ -687,6 +687,34 @@ func TestMCPStyle(t *testing.T) {
 	}
 }
 
+// TestViewerEnv checks that a viewer that folio opens in a new pane gets
+// the settings of folio in the environment, and nothing else.
+func TestViewerEnv(t *testing.T) {
+	got := viewerEnv([]string{
+		"HOME=/home/me", "FOLIO_CONFIG_DIR=/tmp/my cfg", "FOLIO_VIEWER=x", "FOLIO_LAUNCH=y",
+		"FOLIO_TEST_MAIN=1", "XDG_RUNTIME_DIR=/run/user/1", "FOLIO_THEME=dracula",
+	})
+	want := []string{"env", "FOLIO_CONFIG_DIR=/tmp/my cfg", "FOLIO_THEME=dracula", "XDG_RUNTIME_DIR=/run/user/1"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("expected %q, got %q", want, got)
+	}
+	if got := viewerEnv([]string{"HOME=/home/me"}); got != nil {
+		t.Errorf("expected no env command without settings, got %q", got)
+	}
+
+	t.Setenv("REX_BLOCK", "")
+	t.Setenv("TMUX", "/tmp/tmux-1/default,1,0")
+	t.Setenv("FOLIO_LAUNCH", "")
+	t.Setenv("FOLIO_CONFIG_DIR", "/tmp/cfg")
+	cmd, err := launchCommand("/bin/folio", "notes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if line := strings.Join(cmd, " "); !strings.Contains(line, "env FOLIO_CONFIG_DIR=/tmp/cfg") || !strings.HasSuffix(line, "/bin/folio viewer --viewer notes") {
+		t.Errorf("expected the viewer to get the config directory, got %q", line)
+	}
+}
+
 // TestVersion checks the version that a binary reports: a release, a
 // build of a commit, and a build with changes that are not committed.
 func TestVersion(t *testing.T) {
