@@ -3,7 +3,7 @@
 # Theme reference
 
 This reference lists all the keys of a theme file. For a guide to themes,
-see [themes.md](themes.md).
+see [the themes guide](https://github.com/Ahm3tJ4f/folio/blob/main/docs/themes.md).
 
 A theme file sets only what is different from the theme that it extends.
 To see the value of each key in a theme, run `folio themes show NAME`.

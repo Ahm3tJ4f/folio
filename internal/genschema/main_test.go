@@ -12,7 +12,7 @@ func TestReference(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(data) != writeReference() {
+	if string(data) != reference() {
 		t.Error("docs/theme-reference.md is old. Run go generate")
 	}
 }
