@@ -75,8 +75,9 @@ cat notes.md | folio            # stdin
 </p>
 
 Scroll with the wheel or the keys, search as you type, jump to any heading,
-and drag over text to copy it. The page follows the file while you edit
-it, and `e` opens your editor at the line you are reading.
+and drag over text to copy it. The heading of the section you read stays
+at the top. The page follows the file while you edit it, and `e` opens
+your editor at the line you are reading.
 
 | Key                  | Does                                |
 | -------------------- | ----------------------------------- |
@@ -84,6 +85,7 @@ it, and `e` opens your editor at the line you are reading.
 | `space` `b`          | Page down, page up                  |
 | `/` `n` `N`          | Search, next match, previous match  |
 | `o` `[` `]`          | Outline, previous and next heading  |
+| `p`                  | Pin headings on and off             |
 | `T` `t`              | Pick a theme, switch dark and light |
 | `e`                  | Edit the file                       |
 | drag, double click   | Select and copy                     |

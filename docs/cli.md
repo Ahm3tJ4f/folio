@@ -26,6 +26,12 @@ and `index.md`.
 When the output is a terminal, folio opens the pager. When the output is a
 pipe or a file, folio prints the page.
 
+In the pager, the heading of the section that you read stays at the top of
+the screen, with the headings of the sections that hold it. Click a pinned
+heading to go to it. The key `p` turns pinned headings off and on. To turn
+them off for good, run `folio config set pin_headings false`. The theme key
+`pager.pinned` sets the color of the band behind them.
+
 ### Flags
 
 | Flag                   | Description                                                               |
@@ -41,6 +47,7 @@ pipe or a file, folio prints the page.
 | `-n`, `--line-numbers` | Show the number of each line in code blocks.                              |
 | `--paper`              | Print the page on the background color of the theme.                      |
 | `-m`, `--mouse`        | Use the mouse in the pager to scroll and to select text. The default is `true`. With `--mouse=false`, the terminal selects text. |
+| `--pin-headings`       | Keep the heading of the section that you read at the top of the pager. The default is `true`. |
 
 The flags `--section`, `--lines`, `--theme`, `--width`, and `--color` work
 with the other commands too.
@@ -258,15 +265,16 @@ place:
 3. An environment variable.
 4. A flag.
 
-| Config key    | Environment variable | Flag            | Default         |
-| ------------- | -------------------- | --------------- | --------------- |
-| `theme`       | `FOLIO_THEME`        | `-t`, `--theme` | `auto`          |
-| `dark_theme`  | `FOLIO_DARK_THEME`   |                 | `flexoki-dark`  |
-| `light_theme` | `FOLIO_LIGHT_THEME`  |                 | `flexoki-light` |
-| `width`       | `FOLIO_WIDTH`        | `-w`, `--width` | `78`            |
-| `mouse`       | `FOLIO_ENABLE_MOUSE` | `-m`, `--mouse` | `true`          |
-| `links`       | `FOLIO_LINKS`        | `--links`       | `inline`        |
-| `style`       |                      |                 |                 |
+| Config key     | Environment variable | Flag             | Default         |
+| -------------- | -------------------- | ---------------- | --------------- |
+| `theme`        | `FOLIO_THEME`        | `-t`, `--theme`  | `auto`          |
+| `dark_theme`   | `FOLIO_DARK_THEME`   |                  | `flexoki-dark`  |
+| `light_theme`  | `FOLIO_LIGHT_THEME`  |                  | `flexoki-light` |
+| `width`        | `FOLIO_WIDTH`        | `-w`, `--width`  | `78`            |
+| `mouse`        | `FOLIO_ENABLE_MOUSE` | `-m`, `--mouse`  | `true`          |
+| `links`        | `FOLIO_LINKS`        | `--links`        | `inline`        |
+| `pin_headings` | `FOLIO_PIN_HEADINGS` | `--pin-headings` | `true`          |
+| `style`        |                      |                  |                 |
 
 The themes `auto`, `dark`, and `light` refer to `dark_theme` and
 `light_theme`. On macOS, `auto` follows the appearance of the system. On
