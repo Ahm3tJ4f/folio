@@ -150,9 +150,11 @@ type copiedMsg struct {
 }
 
 // pointAt returns the cell of the page at the cell of the screen. A cell
-// outside the page moves to the nearest cell of the page.
+// outside the page moves to the nearest cell of the page. The rows of the
+// pinned headings hide the page, so a cell on them moves to the row below
+// them.
 func (m model) pointAt(x, y int) point {
-	row := min(max(y, 0), max(m.viewport.Height()-1, 0))
+	row := min(max(y, len(m.pinned())), max(m.viewport.Height()-1, 0))
 	line := min(max(m.viewport.YOffset()+row, 0), max(len(m.page.Lines)-1, 0))
 	col := min(max(x-m.margin(), 0), max(m.page.Width-1, 0))
 	return point{line: line, col: col}
@@ -315,11 +317,12 @@ func (m *model) mouseDrag(mouse tea.Mouse) tea.Cmd {
 }
 
 // updateAutoScroll starts the scroll when the mouse is at the top row or
-// the bottom row of the page, and stops it when it is not.
+// the bottom row of the page, and stops it when it is not. The top row is
+// the row below the pinned headings.
 func (m *model) updateAutoScroll(mouse tea.Mouse) tea.Cmd {
 	m.sel.scrollX, m.sel.scrollY = mouse.X, mouse.Y
 	switch {
-	case mouse.Y <= 0:
+	case mouse.Y <= len(m.pinned()):
 		m.sel.scrollDir = -1
 	case mouse.Y >= m.viewport.Height()-1:
 		m.sel.scrollDir = 1

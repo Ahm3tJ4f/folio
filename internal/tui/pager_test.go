@@ -523,6 +523,9 @@ func TestRemote(t *testing.T) {
 // when they pin, when the next section takes their place, the key that
 // turns them off, a click on one, and a match under one.
 func TestPinnedHeadings(t *testing.T) {
+	defer func(old func(string) error) { writeClipboard = old }(writeClipboard)
+	writeClipboard = func(string) error { return nil }
+
 	var b strings.Builder
 	b.WriteString("# Guide\n\nThe title of the document is not pinned.\n\n## Install\n\n")
 	for i := range 30 {
@@ -588,6 +591,17 @@ func TestPinnedHeadings(t *testing.T) {
 	if want := lineOf("macOS") - 1; m.viewport.YOffset() != want || m.sel.set {
 		t.Errorf("expected the click to go to macOS at %d without a selection, got %d", want, m.viewport.YOffset())
 	}
+
+	// A drag over the pinned headings selects up to the first line that
+	// the reader sees, and scrolls up.
+	scrollTo(lineOf("Line 10 of macOS."))
+	m = update(t, m, tea.MouseClickMsg{X: 10, Y: 8, Button: tea.MouseLeft})
+	m = update(t, m, tea.MouseMotionMsg{X: 10, Y: 0, Button: tea.MouseLeft})
+	if m.sel.focus.line != m.firstSeen() || m.sel.scrollDir != -1 {
+		t.Errorf("expected the selection to end at line %d and to scroll up, got line %d and direction %d", m.firstSeen(), m.sel.focus.line, m.sel.scrollDir)
+	}
+	m = update(t, m, tea.MouseReleaseMsg{X: 10, Y: 0, Button: tea.MouseLeft})
+	m.sel.clear()
 
 	// A match under a pinned heading moves into view.
 	m.find("Line 12 of macOS")
