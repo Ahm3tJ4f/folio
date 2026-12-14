@@ -645,3 +645,36 @@ func TestPinSettings(t *testing.T) {
 		t.Error("expected a change of the setting to turn pinned headings on")
 	}
 }
+
+// TestHeadingPins checks which headings can be pinned: not a first
+// heading that holds all the others.
+func TestHeadingPins(t *testing.T) {
+	tests := []struct {
+		markdown string
+		want     []int
+	}{
+		{"# Title\n\n## A\n\n## B\n", []int{2, 2}},
+		{"## Section\n\n### A\n\n### B\n", []int{3, 3}},
+		{"# One\n\n## A\n\n# Two\n", []int{1, 2, 1}},
+		{"## A\n\n## B\n", []int{2, 2}},
+		{"Text only.\n", nil},
+	}
+	for _, tt := range tests {
+		r, err := folio.New()
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc := r.Parse([]byte(tt.markdown))
+		page, err := r.RenderDocument(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []int
+		for _, p := range headingPins(page, doc.Outline()) {
+			got = append(got, p.level)
+		}
+		if fmt.Sprint(got) != fmt.Sprint(tt.want) {
+			t.Errorf("%q: expected the levels %v, got %v", tt.markdown, tt.want, got)
+		}
+	}
+}

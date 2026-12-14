@@ -19,13 +19,13 @@ type pin struct {
 }
 
 // headingPins returns where the headings of the document are on the page.
-// The title of a document, its only heading of level 1 when that heading
-// comes first, is left out: it holds the whole document, so it would stay
-// at the top all the time.
+// A first heading that holds all the others, such as the title of the
+// document or the heading of a section that the page shows, is left out:
+// it would stay at the top all the time.
 func headingPins(page *folio.Page, headings []folio.Heading) []pin {
 	pins := make([]pin, 0, len(headings))
 	for i, h := range headings {
-		if i == 0 && h.Level == 1 && levelCount(headings, 1) == 1 {
+		if i == 0 && holdsAll(headings) {
 			continue
 		}
 		pins = append(pins, pin{level: h.Level, line: headingLine(page, h)})
@@ -33,15 +33,18 @@ func headingPins(page *folio.Page, headings []folio.Heading) []pin {
 	return pins
 }
 
-// levelCount returns the number of the headings of the level.
-func levelCount(headings []folio.Heading, level int) int {
-	n := 0
-	for _, h := range headings {
-		if h.Level == level {
-			n++
+// holdsAll reports whether the first heading holds all the headings after
+// it: they all have a lower level.
+func holdsAll(headings []folio.Heading) bool {
+	if len(headings) == 0 {
+		return false
+	}
+	for _, h := range headings[1:] {
+		if h.Level <= headings[0].Level {
+			return false
 		}
 	}
-	return n
+	return true
 }
 
 // headingLine returns the line of the page that shows the text of the
