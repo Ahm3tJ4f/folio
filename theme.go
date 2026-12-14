@@ -257,6 +257,9 @@ func DefaultTheme(appearance string) *Theme {
 	if appearance == Light {
 		t = NewTheme("Flexoki Light", Light, flexokiLight)
 	}
+	// The headings of the parts of a document are bigger than its text.
+	t.H1.Size = SizeHuge
+	t.H2.Size = SizeLarge
 	return t
 }
 

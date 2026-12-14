@@ -136,7 +136,7 @@ func TestReloadSettings(t *testing.T) {
 	page := func() string { return strings.Join(m.page.Lines, "\n") }
 	before := page()
 
-	style = `{"h2": {"uppercase": true}}`
+	style = `{"h2": {"uppercase": true, "size": "normal"}}`
 	m = update(t, m, settingsChangedMsg{})
 	if !strings.Contains(ansi.Strip(page()), "PART") || m.theme != folio.DefaultDarkTheme {
 		t.Errorf("expected the new style in the same theme, got theme %s:\n%s", m.theme, ansi.Strip(page()))
@@ -546,7 +546,8 @@ func TestPinnedHeadings(t *testing.T) {
 	lineOf := func(text string) int {
 		t.Helper()
 		for i, line := range m.page.Lines {
-			if strings.Contains(ansi.Strip(line), text) {
+			big, ok := m.page.BigHeadingAt(i)
+			if strings.Contains(ansi.Strip(line), text) || ok && big.Text == text {
 				return i
 			}
 		}
@@ -585,6 +586,41 @@ func TestPinnedHeadings(t *testing.T) {
 		t.Errorf("expected no pinned heading at the next section, got %q", got)
 	}
 
+	// While the big letters of the next section are in view, no heading
+	// is pinned over them. When they are gone, their heading pins.
+	use, _ := m.page.BigHeadingAt(lineOf("Use"))
+	scrollTo(use.First + 1)
+	if got := pinnedText(); len(got) != 0 {
+		t.Errorf("expected no pinned heading over big letters, got %q", got)
+	}
+	scrollTo(use.Last + 1)
+	if got := pinnedText(); strings.Join(got, "|") != "Use" {
+		t.Errorf("expected Use pinned after its big letters, got %q", got)
+	}
+
+	// A search finds the words of big letters, once, on the middle line.
+	m.find("use")
+	found := false
+	for _, mt := range m.matches {
+		if mt.line >= use.First && mt.line <= use.Last {
+			if found || mt.line != (use.First+use.Last)/2 {
+				t.Errorf("expected one match on the middle line %d, got line %d", (use.First+use.Last)/2, mt.line)
+			}
+			found = true
+		}
+	}
+	if !found {
+		t.Error("expected a match for the words of the big letters")
+	}
+	m.find("")
+
+	// A selection over big letters copies the words of the heading.
+	m.sel.anchor, m.sel.focus, m.sel.set = point{line: use.First + 1}, point{line: use.Last + 2, col: 4}, true
+	if got := m.selectedText(); !strings.HasPrefix(got, "Use\n") || strings.ContainsAny(got, "▀▄█") {
+		t.Errorf("expected the words of the heading in the copy, got %q", got)
+	}
+	m.sel.clear()
+
 	// A click on a pinned heading goes to it.
 	scrollTo(lineOf("Line 20 of macOS."))
 	m = update(t, m, tea.MouseClickMsg{X: 10, Y: 1, Button: tea.MouseLeft})
@@ -603,8 +639,18 @@ func TestPinnedHeadings(t *testing.T) {
 	m = update(t, m, tea.MouseReleaseMsg{X: 10, Y: 0, Button: tea.MouseLeft})
 	m.sel.clear()
 
+	// A heading that the reader goes to shows without the heading of the
+	// section before it above it.
+	scrollTo(lineOf("Line 25 of macOS."))
+	m = update(t, m, keys("]")...)
+	if got := pinnedText(); len(got) != 0 || m.viewport.YOffset() != use.First-1 {
+		t.Errorf("expected Use at the top without pinned headings, got %q at %d", got, m.viewport.YOffset())
+	}
+
 	// A match under a pinned heading moves into view.
+	scrollTo(lineOf("Line 12 of macOS.") - 1)
 	m.find("Line 12 of macOS")
+	m.current = 0
 	scrollTo(lineOf("Line 12 of macOS.") - 1)
 	m.showMatch(m.viewport.YOffset())
 	if row := lineOf("Line 12 of macOS.") - m.viewport.YOffset(); row < len(m.pinned()) {

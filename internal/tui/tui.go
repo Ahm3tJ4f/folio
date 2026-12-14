@@ -311,6 +311,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // the status bar, on the paper of the theme.
 func (m model) View() tea.View {
 	rows := strings.Split(m.viewport.View(), "\n")
+	m.paintBigMatches(rows)
 	m.paintSelection(rows)
 	m.paintPins(rows, m.pinned())
 	parts := []string{strings.Join(rows, "\n")}

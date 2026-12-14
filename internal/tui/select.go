@@ -457,6 +457,13 @@ func (m model) selectedText() string {
 	}
 	lines := make([]string, 0, end.line-start.line+1)
 	for i := start.line; i <= end.line; i++ {
+		// Big letters copy as the words of the heading, once.
+		if big, ok := m.page.BigHeadingAt(i); ok {
+			if i == big.First || i == start.line {
+				lines = append(lines, big.Text)
+			}
+			continue
+		}
 		line := m.lineAt(i)
 		from, to := columns(line, i, start, end)
 		lines = append(lines, strings.TrimRightFunc(ansi.Strip(ansi.Cut(line, from, max(from, to))), unicode.IsSpace))

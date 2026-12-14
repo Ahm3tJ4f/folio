@@ -3,6 +3,9 @@ package tui
 import (
 	"regexp"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/ahm3tj4f/folio"
 
 	"github.com/charmbracelet/x/ansi"
 )
@@ -28,15 +31,26 @@ func pattern(query string) *regexp.Regexp {
 	return regexp.MustCompile(expr)
 }
 
-// search returns where the expression matches the text of the lines. The
-// matches are bytes in the content that the viewport makes of the lines. The
-// search skips the escape sequences that style the lines, so that a search
-// for "38" does not match a color.
-func search(lines []string, re *regexp.Regexp) []match {
+// search returns where the expression matches the text of the lines of the
+// page. The matches are bytes in the content that the viewport makes of the
+// lines. The search skips the escape sequences that style the lines, so
+// that a search for "38" does not match a color. A heading in big letters
+// matches by its words, once: the match is the middle line of its letters.
+func search(page *folio.Page, re *regexp.Regexp) []match {
 	var matches []match
 	offset := 0 // where the line starts in the content
-	for i, line := range lines {
+	for i, line := range page.Lines {
 		text, index := visibleText(line)
+		if big, ok := page.BigHeadingAt(i); ok {
+			start := strings.IndexAny(text, blockGlyphs)
+			if i == (big.First+big.Last)/2 && start >= 0 && re.MatchString(big.Text) {
+				end := strings.LastIndexAny(text, blockGlyphs)
+				_, size := utf8.DecodeRuneInString(text[end:])
+				matches = append(matches, match{line: i, start: offset + index[start], end: offset + index[end+size-1] + 1})
+			}
+			offset += len(line) + 1
+			continue
+		}
 		for _, loc := range re.FindAllStringIndex(text, -1) {
 			if loc[0] == loc[1] {
 				continue
@@ -51,6 +65,9 @@ func search(lines []string, re *regexp.Regexp) []match {
 	}
 	return matches
 }
+
+// blockGlyphs are the cells that big letters are made of.
+const blockGlyphs = "▀▄█"
 
 // visibleText returns the text that the styled line shows, and for each of
 // its bytes, where the byte is in the line.
@@ -94,4 +111,51 @@ func highlights(matches []match) [][]int {
 		ranges[i] = []int{m.start, m.end}
 	}
 	return ranges
+}
+
+// paintBigMatches shows the matches of headings in big letters: the style
+// of a match goes over all the lines of the letters, as one box. On one
+// line alone, it would cut the letters in two.
+func (m model) paintBigMatches(rows []string) {
+	top := m.viewport.YOffset()
+	margin := strings.Repeat(" ", m.margin())
+	for i, mt := range m.matches {
+		big, ok := m.page.BigHeadingAt(mt.line)
+		if !ok || big.Last < top || big.First >= top+len(rows) {
+			continue
+		}
+		style := m.styles.pager.Match
+		if i == m.current {
+			style = m.styles.pager.SelectedMatch
+		}
+		from, to := letterColumns(m.page.Lines[big.First : big.Last+1])
+		for line := max(big.First, top); line <= big.Last && line-top < len(rows); line++ {
+			text := m.page.Lines[line]
+			letters := ansi.Cut(text, from, to)
+			if style.Color != "" {
+				letters = m.renderer.Styled(ansi.Strip(letters), style)
+			} else {
+				letters = m.renderer.Band(letters, to-from, style.Background)
+			}
+			rows[line-top] = margin + ansi.Cut(text, 0, from) + letters + ansi.Cut(text, to, ansi.StringWidth(text))
+		}
+	}
+}
+
+// letterColumns returns the cells that the big letters take in the lines:
+// from the first block to the end of the last one, on any of the lines.
+func letterColumns(lines []string) (from, to int) {
+	from = -1
+	for _, line := range lines {
+		cells := []rune(ansi.Strip(line))
+		for x, c := range cells {
+			if strings.ContainsRune(blockGlyphs, c) {
+				if from < 0 || x < from {
+					from = x
+				}
+				to = max(to, x+1)
+			}
+		}
+	}
+	return max(from, 0), to
 }
