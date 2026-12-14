@@ -603,8 +603,18 @@ func TestPinnedHeadings(t *testing.T) {
 	m = update(t, m, tea.MouseReleaseMsg{X: 10, Y: 0, Button: tea.MouseLeft})
 	m.sel.clear()
 
+	// A heading that the reader goes to shows without the heading of the
+	// section before it above it.
+	scrollTo(lineOf("Line 25 of macOS."))
+	m = update(t, m, keys("]")...)
+	if got := pinnedText(); len(got) != 0 || m.viewport.YOffset() != lineOf("Use")-1 {
+		t.Errorf("expected Use at the top without pinned headings, got %q at %d", got, m.viewport.YOffset())
+	}
+
 	// A match under a pinned heading moves into view.
+	scrollTo(lineOf("Line 12 of macOS.") - 1)
 	m.find("Line 12 of macOS")
+	m.current = 0
 	scrollTo(lineOf("Line 12 of macOS.") - 1)
 	m.showMatch(m.viewport.YOffset())
 	if row := lineOf("Line 12 of macOS.") - m.viewport.YOffset(); row < len(m.pinned()) {
