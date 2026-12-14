@@ -42,6 +42,10 @@ type Config struct {
 	// faster.
 	WheelLines int
 
+	// PinHeadings keeps the heading of the section that is read at the
+	// top of the view, with the headings of the sections that hold it.
+	PinHeadings bool
+
 	// Line is the line of the source that the pager opens the page at.
 	Line int
 
@@ -82,6 +86,11 @@ type Settings struct {
 
 	// MaxWidth is the widest that the text column gets, in cells.
 	MaxWidth int
+
+	// PinHeadings keeps the heading of the section that is read at the
+	// top of the view. If it changed, the pager takes it. If not, a
+	// choice of the reader with the key p stays.
+	PinHeadings bool
 }
 
 // loadTheme returns the theme with the name.

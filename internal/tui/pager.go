@@ -36,6 +36,7 @@ var helpColumns = [][][2]string{
 		{"n/N", "next/prev match"},
 		{"o", "outline"},
 		{"[/]", "prev/next heading"},
+		{"p", "pin headings"},
 		{"t", "dark/light theme"},
 		{"T", "choose a theme"},
 		{"tab", "next document"},
@@ -114,6 +115,9 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 	case "[":
 		m.gotoHeading(-1)
+
+	case "p":
+		cmd = m.togglePins()
 
 	case "e":
 		if e := m.entry(); e == nil || e.path == "" {
@@ -360,6 +364,7 @@ func (m *model) renderPage() tea.Cmd {
 	}
 	log.Info("page rendered", "width", page.Width, "lines", len(page.Lines), "state", m.state)
 	m.page = page
+	m.pins = headingPins(page, m.doc.Outline())
 	m.sel.reset() // the cells of the selection are on the old page
 	m.viewport.SetContentLines(page.Lines)
 	m.viewport.SetYOffset(page.LineOf(line) + offset)
@@ -441,6 +446,9 @@ func (m *model) reloadSettings() tea.Cmd {
 	}
 	if s.MaxWidth > 0 {
 		m.cfg.MaxWidth = s.MaxWidth
+	}
+	if s.PinHeadings != m.settingPins {
+		m.cfg.PinHeadings, m.settingPins = s.PinHeadings, s.PinHeadings
 	}
 	name := m.theme
 	if s.Theme != "" && s.Theme != m.cfg.Theme {
@@ -526,12 +534,7 @@ func (m *model) gotoHeading(direction int) {
 // the heading. The line above the heading stays in view, so the heading
 // does not stick to the edge of the screen.
 func (m model) headingOffset(h folio.Heading) int {
-	// The space above a heading belongs to the heading too.
-	i := m.page.LineOf(h.Line)
-	for i < len(m.page.Lines)-1 && strings.TrimSpace(ansi.Strip(m.page.Lines[i])) == "" {
-		i++
-	}
-	return max(0, i-1)
+	return max(0, headingLine(m.page, h)-1)
 }
 
 // LISTS
@@ -719,10 +722,16 @@ func (m *model) followViewport(top int) {
 // if the viewport scrolled from top to bring it into view. The viewport puts
 // it at the top, without the text that leads up to it.
 func (m *model) showMatch(top int) {
-	if m.current < 0 || m.viewport.YOffset() == top {
+	if m.current < 0 {
 		return
 	}
-	m.viewport.SetYOffset(m.matches[m.current].line - m.viewport.Height()/3)
+	line := m.matches[m.current].line
+	// A match under a pinned heading cannot be seen either.
+	hidden := line-m.viewport.YOffset() < len(m.pinned())
+	if m.viewport.YOffset() == top && !hidden {
+		return
+	}
+	m.viewport.SetYOffset(line - m.viewport.Height()/3)
 }
 
 // VIEW

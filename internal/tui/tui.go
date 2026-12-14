@@ -135,6 +135,8 @@ type model struct {
 	watcher  *fsnotify.Watcher // reports changes to the file, if any
 
 	settingsWatcher *fsnotify.Watcher // reports changes to the settings, if any
+	settingPins     bool              // PinHeadings in the settings that were read last
+	pins            []pin             // where the headings are on the page
 
 	state      state
 	showHelp   bool
@@ -195,6 +197,8 @@ func newModel(cfg Config, content []byte, watcher *fsnotify.Watcher) (model, err
 		input:    textinput.New(),
 		current:  -1,
 		gotoLine: cfg.Line,
+
+		settingPins: cfg.PinHeadings,
 	}
 	if content != nil {
 		id := folio.ThemeID(cfg.Title)
@@ -308,6 +312,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m model) View() tea.View {
 	rows := strings.Split(m.viewport.View(), "\n")
 	m.paintSelection(rows)
+	m.paintPins(rows, m.pinned())
 	parts := []string{strings.Join(rows, "\n")}
 	switch {
 	case m.picking():

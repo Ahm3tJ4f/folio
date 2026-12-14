@@ -518,3 +518,116 @@ func TestRemote(t *testing.T) {
 		t.Errorf("expected an error for an unknown command, got %+v", resp)
 	}
 }
+
+// TestPinnedHeadings checks the headings that stay at the top of the view:
+// when they pin, when the next section takes their place, the key that
+// turns them off, a click on one, and a match under one.
+func TestPinnedHeadings(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("# Guide\n\nThe title of the document is not pinned.\n\n## Install\n\n")
+	for i := range 30 {
+		fmt.Fprintf(&b, "Line %d of install.\n\n", i)
+	}
+	b.WriteString("### macOS\n\n")
+	for i := range 30 {
+		fmt.Fprintf(&b, "Line %d of macOS.\n\n", i)
+	}
+	b.WriteString("## Use\n\n")
+	for i := range 30 {
+		fmt.Fprintf(&b, "Line %d of use.\n\n", i)
+	}
+
+	m := newTestModel(t, b.String())
+	m.cfg.PinHeadings = true
+	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+	lineOf := func(text string) int {
+		t.Helper()
+		for i, line := range m.page.Lines {
+			if strings.Contains(ansi.Strip(line), text) {
+				return i
+			}
+		}
+		t.Fatalf("no line with %q", text)
+		return 0
+	}
+	rows := func() []string {
+		return strings.Split(ansi.Strip(m.View().Content), "\n")
+	}
+	pinnedText := func() []string {
+		var texts []string
+		for i := range m.pinned() {
+			texts = append(texts, strings.TrimSpace(strings.TrimRight(rows()[i], "─ ")))
+		}
+		return texts
+	}
+	scrollTo := func(line int) {
+		m.viewport.SetYOffset(line)
+	}
+
+	if got := pinnedText(); len(got) != 0 {
+		t.Errorf("expected no pinned heading at the top, got %q", got)
+	}
+	scrollTo(lineOf("Line 10 of install."))
+	if got := pinnedText(); strings.Join(got, "|") != "Install" {
+		t.Errorf("expected Install pinned, got %q", got)
+	}
+	scrollTo(lineOf("Line 10 of macOS."))
+	if got := pinnedText(); strings.Join(got, "|") != "Install|◆ macOS" {
+		t.Errorf("expected Install and macOS pinned, got %q", got)
+	}
+	// When the next section reaches the top, its heading shows in its
+	// place, and the old ones go.
+	scrollTo(lineOf("Use"))
+	if got := pinnedText(); len(got) != 0 {
+		t.Errorf("expected no pinned heading at the next section, got %q", got)
+	}
+
+	// A click on a pinned heading goes to it.
+	scrollTo(lineOf("Line 20 of macOS."))
+	m = update(t, m, tea.MouseClickMsg{X: 10, Y: 1, Button: tea.MouseLeft})
+	if want := lineOf("macOS") - 1; m.viewport.YOffset() != want || m.sel.set {
+		t.Errorf("expected the click to go to macOS at %d without a selection, got %d", want, m.viewport.YOffset())
+	}
+
+	// A match under a pinned heading moves into view.
+	m.find("Line 12 of macOS")
+	scrollTo(lineOf("Line 12 of macOS.") - 1)
+	m.showMatch(m.viewport.YOffset())
+	if row := lineOf("Line 12 of macOS.") - m.viewport.YOffset(); row < len(m.pinned()) {
+		t.Errorf("expected the match below the pinned headings, got row %d with %d pinned", row, len(m.pinned()))
+	}
+
+	// The key p turns them off, and on again.
+	scrollTo(lineOf("Line 10 of macOS."))
+	m = update(t, m, keys("p")...)
+	if got := pinnedText(); len(got) != 0 || !strings.Contains(m.statusMessage.message, "not pinned") {
+		t.Errorf("expected no pinned heading after p, got %q and %q", got, m.statusMessage.message)
+	}
+	m = update(t, m, keys("p")...)
+	if got := pinnedText(); len(got) != 2 {
+		t.Errorf("expected the pinned headings back after p, got %q", got)
+	}
+}
+
+// TestPinSettings checks that a choice of the reader with the key p stays
+// when other settings change, and that a change of the setting wins.
+func TestPinSettings(t *testing.T) {
+	settings := Settings{Theme: folio.DefaultDarkTheme, MaxWidth: 78, PinHeadings: true}
+	m := newTestModel(t, "# Title\n\n## Part\n\nText.\n")
+	m.cfg.PinHeadings, m.settingPins = true, true
+	m.cfg.Reload = func() (Settings, error) { return settings, nil }
+	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+
+	m = update(t, m, keys("p")...)
+	m = update(t, m, settingsChangedMsg{})
+	if m.cfg.PinHeadings {
+		t.Error("expected the choice of the reader to stay when the setting did not change")
+	}
+	settings.PinHeadings = false
+	m = update(t, m, settingsChangedMsg{})
+	settings.PinHeadings = true
+	m = update(t, m, settingsChangedMsg{})
+	if !m.cfg.PinHeadings {
+		t.Error("expected a change of the setting to turn pinned headings on")
+	}
+}

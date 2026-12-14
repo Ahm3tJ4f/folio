@@ -278,6 +278,10 @@ func (m *model) mouseDown(mouse tea.Mouse) {
 	if mouse.Y >= m.viewport.Height() || len(m.page.Lines) == 0 {
 		return
 	}
+	// A click on a pinned heading goes to the heading.
+	if m.clickPin(mouse.Y) {
+		return
+	}
 	m.sel.pressed = true
 
 	anchor := m.pointAt(mouse.X, mouse.Y)
