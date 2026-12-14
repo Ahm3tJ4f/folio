@@ -27,7 +27,10 @@ const (
 	keyWidth      = "width"
 	keyMouse      = "mouse"
 	keyLinks      = "links"
+	keyPin        = "pin_headings"
 	keyStyle      = "style"
+
+	pinFlag = "pin-headings" // the flag of the setting pin_headings
 
 	themeAuto  = "auto"  // the theme that suits the system
 	themeDark  = "dark"  // the dark theme of the settings
@@ -52,6 +55,9 @@ type settings struct {
 	Mouse bool `json:"mouse"`
 	// Links is how the page shows where links go.
 	Links folio.LinkMode `json:"links"`
+	// PinHeadings keeps the heading of the section that is read at the
+	// top of the pager.
+	PinHeadings bool `json:"pin_headings"`
 	// Style is a part of a theme that is laid over the theme in use.
 	Style json.RawMessage `json:"style,omitempty"`
 }
@@ -60,12 +66,13 @@ type settings struct {
 // no environment variables, and no flags.
 func defaultSettings() settings {
 	return settings{
-		Theme:      themeAuto,
-		DarkTheme:  folio.DefaultDarkTheme,
-		LightTheme: folio.DefaultLightTheme,
-		Width:      78,
-		Mouse:      true,
-		Links:      folio.LinksInline,
+		Theme:       themeAuto,
+		DarkTheme:   folio.DefaultDarkTheme,
+		LightTheme:  folio.DefaultLightTheme,
+		Width:       78,
+		Mouse:       true,
+		Links:       folio.LinksInline,
+		PinHeadings: true,
 	}
 }
 
@@ -206,6 +213,13 @@ func (s *settings) readEnv(getenv func(string) string) error {
 		}
 		s.Mouse = mouse
 	}
+	if v := getenv("FOLIO_PIN_HEADINGS"); v != "" {
+		pin, err := strconv.ParseBool(v)
+		if err != nil {
+			return fmt.Errorf("FOLIO_PIN_HEADINGS must be true or false, got %q", v)
+		}
+		s.PinHeadings = pin
+	}
 	return nil
 }
 
@@ -226,6 +240,8 @@ func (s *settings) readFlags(flags *pflag.FlagSet) error {
 			s.Mouse, err = flags.GetBool(keyMouse)
 		case keyLinks:
 			s.Links = folio.LinkMode(f.Value.String())
+		case pinFlag:
+			s.PinHeadings, err = flags.GetBool(pinFlag)
 		}
 	})
 	if err != nil {

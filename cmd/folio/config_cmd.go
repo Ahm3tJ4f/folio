@@ -36,6 +36,10 @@ const defaultConfigFile = `{
   // "hidden" shows the text only.
   "links": "inline",
 
+  // Keep the heading of the section that you read at the top of the
+  // pager. The key p turns it off and on while you read.
+  "pin_headings": true,
+
   // A style that is laid over the theme in use. It has the keys of a theme
   // file. Run "folio themes show" to see them.
   "style": {
@@ -63,6 +67,7 @@ environment variable, and a flag. A later one wins.
   light_theme              FOLIO_LIGHT_THEME
   width                    FOLIO_WIDTH            --width
   mouse                    FOLIO_ENABLE_MOUSE     --mouse
+  pin_headings             FOLIO_PIN_HEADINGS     --pin-headings
   links                    FOLIO_LINKS            --links
   style
 
@@ -86,7 +91,7 @@ directory of $XDG_CONFIG_HOME, or in ~/.config/folio. It can have comments.`,
 				return err
 			}
 			row := func(name, value, note string) {
-				fmt.Fprintf(p, "%s  %s", p.styled(fmt.Sprintf("%-11s", name), quiet), value)
+				fmt.Fprintf(p, "%s  %s", p.styled(fmt.Sprintf("%-12s", name), quiet), value)
 				if note != "" {
 					fmt.Fprintf(p, "  %s", p.styled(note, quiet))
 				}
@@ -108,6 +113,7 @@ directory of $XDG_CONFIG_HOME, or in ~/.config/folio. It can have comments.`,
 			row("width", fmt.Sprint(cfg.Width), "")
 			row("mouse", fmt.Sprint(cfg.Mouse), "")
 			row("links", string(cfg.Links), "")
+			row("pin_headings", fmt.Sprint(cfg.PinHeadings), "")
 			var style map[string]json.RawMessage
 			if json.Unmarshal(cfg.Style, &style) == nil && len(style) > 0 {
 				keys := make([]string, 0, len(style))
@@ -149,8 +155,8 @@ func configSetCmd() *cobra.Command {
 		Long: `Change a setting in the config file, and keep the rest of the file with
 its comments. Without a config file, it writes one first.
 
-The keys are theme, dark_theme, light_theme, width, mouse, and links. To
-change the style, use "folio style set".
+The keys are theme, dark_theme, light_theme, width, mouse, links, and
+pin_headings. To change the style, use "folio style set".
 
 Folio checks the new settings before it writes them. A pager or a viewer
 that is open takes the change at once.`,
@@ -167,7 +173,7 @@ that is open takes the change at once.`,
 				switch args[0] {
 				case keyTheme, keyDarkTheme, keyLightTheme:
 					return completeThemes(nil, nil, "")
-				case keyMouse:
+				case keyMouse, keyPin:
 					return []string{"true", "false"}, cobra.ShellCompDirectiveNoFileComp
 				case keyLinks:
 					return []string{string(folio.LinksInline), string(folio.LinksHyperlink), string(folio.LinksHidden)}, cobra.ShellCompDirectiveNoFileComp
@@ -186,7 +192,7 @@ that is open takes the change at once.`,
 }
 
 // settingNames are the keys that "folio config set" changes.
-var settingNames = []string{keyTheme, keyDarkTheme, keyLightTheme, keyWidth, keyMouse, keyLinks}
+var settingNames = []string{keyTheme, keyDarkTheme, keyLightTheme, keyWidth, keyMouse, keyLinks, keyPin}
 
 // settingValue returns the value of the text for the key of the config
 // file.
@@ -200,12 +206,12 @@ func settingValue(key, text string) (any, error) {
 			return nil, fmt.Errorf("the width must be a number, got %q", text)
 		}
 		return width, nil
-	case keyMouse:
-		mouse, err := strconv.ParseBool(text)
+	case keyMouse, keyPin:
+		on, err := strconv.ParseBool(text)
 		if err != nil {
-			return nil, fmt.Errorf("mouse must be true or false, got %q", text)
+			return nil, fmt.Errorf("%s must be true or false, got %q", key, text)
 		}
-		return mouse, nil
+		return on, nil
 	case keyStyle:
 		return nil, errors.New(`use "folio style set" to change the style`)
 	}

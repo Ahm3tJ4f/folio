@@ -363,6 +363,7 @@ func runViewer(c tui.Config, content []byte) error {
 	c.DarkTheme, c.LightTheme = cfg.DarkTheme, cfg.LightTheme
 	c.MaxWidth = cfg.Width
 	c.EnableMouse = cfg.Mouse
+	c.PinHeadings = cfg.PinHeadings
 	c.LoadTheme = loadTheme
 	c.Options = []folio.Option{
 		folio.WithColorProfile(colorProfile()),
@@ -402,10 +403,11 @@ func reloadSettings() (tui.Settings, error) {
 	}
 	cfg = next
 	return tui.Settings{
-		Theme:      cfg.themeName(systemTheme),
-		DarkTheme:  cfg.DarkTheme,
-		LightTheme: cfg.LightTheme,
-		MaxWidth:   cfg.Width,
+		Theme:       cfg.themeName(systemTheme),
+		DarkTheme:   cfg.DarkTheme,
+		LightTheme:  cfg.LightTheme,
+		MaxWidth:    cfg.Width,
+		PinHeadings: cfg.PinHeadings,
 	}, nil
 }
 
@@ -471,6 +473,7 @@ func init() {
 	f.BoolVar(&flags.raw, "raw", false, "print the markdown, not the page")
 	f.BoolP("mouse", "m", true, "use the mouse in the pager to scroll and to select text")
 	f.String("links", string(folio.LinksInline), "where links go: inline, hyperlink, or hidden")
+	f.Bool(pinFlag, true, "keep the heading of the section that is read at the top of the pager")
 	f.BoolVarP(&flags.lineNumbers, "line-numbers", "n", false, "number the lines of code blocks")
 	f.BoolVar(&flags.paper, "paper", false, "print the page on the paper color of the theme")
 

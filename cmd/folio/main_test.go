@@ -360,7 +360,7 @@ func TestConfigSet(t *testing.T) {
 	env := []string{"FOLIO_CONFIG_DIR=" + dir}
 	file := filepath.Join(dir, "config.json")
 
-	for _, args := range [][]string{{"theme", "dracula"}, {"width", "90"}, {"mouse", "false"}} {
+	for _, args := range [][]string{{"theme", "dracula"}, {"width", "90"}, {"mouse", "false"}, {"pin_headings", "false"}} {
 		if r := runEnv(t, "", env, append([]string{"config", "set"}, args...)...); r.code != 0 {
 			t.Fatalf("config set %v: %s", args, r.stderr)
 		}
@@ -376,7 +376,7 @@ func TestConfigSet(t *testing.T) {
 	if err := s.readFile(file); err != nil {
 		t.Fatal(err)
 	}
-	if s.Theme != "dracula" || s.Width != 90 || s.Mouse {
+	if s.Theme != "dracula" || s.Width != 90 || s.Mouse || s.PinHeadings {
 		t.Errorf("expected the new settings, got %+v", s)
 	}
 
@@ -488,12 +488,15 @@ func TestSettings(t *testing.T) {
 	if err := s.readFile(file); err != nil {
 		t.Fatal(err)
 	}
-	env := map[string]string{"FOLIO_WIDTH": "70"}
+	if !s.PinHeadings {
+		t.Error("expected pinned headings by default")
+	}
+	env := map[string]string{"FOLIO_WIDTH": "70", "FOLIO_PIN_HEADINGS": "false"}
 	if err := s.readEnv(func(key string) string { return env[key] }); err != nil {
 		t.Fatal(err)
 	}
-	if s.Width != 70 || s.themeName(nil) != "one-light" {
-		t.Errorf("expected width 70 and one-light, got %d and %q", s.Width, s.themeName(nil))
+	if s.Width != 70 || s.themeName(nil) != "one-light" || s.PinHeadings {
+		t.Errorf("expected width 70, one-light, and no pinned headings, got %d, %q, and %t", s.Width, s.themeName(nil), s.PinHeadings)
 	}
 	theme, err := s.loadTheme(s.themeName(nil))
 	if err != nil || theme.H1.Color != "red" {
