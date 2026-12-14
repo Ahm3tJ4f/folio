@@ -455,6 +455,15 @@
           "description": "The character that the rule is made of. The default is ─.",
           "type": "string"
         },
+        "size": {
+          "description": "The size of the heading. A terminal shows all text in one size, so large and huge draw the letters with blocks: large in capital letters 3 lines high, huge in letters 4 lines high. A heading that is not at the top level of the document, or that has a letter the big letters do not have, such as an emoji, stays normal. So does the text that goes to a program instead of a terminal. The default is normal.",
+          "enum": [
+            "normal",
+            "large",
+            "huge"
+          ],
+          "type": "string"
+        },
         "space_after": {
           "description": "The number of blank lines between the heading and the block below it. The default is 1.",
           "maximum": 8,
@@ -538,6 +547,15 @@
         },
         "rule_glyph": {
           "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "size": {
+          "description": "The size of the heading. A terminal shows all text in one size, so large and huge draw the letters with blocks: large in capital letters 3 lines high, huge in letters 4 lines high. A heading that is not at the top level of the document, or that has a letter the big letters do not have, such as an emoji, stays normal. So does the text that goes to a program instead of a terminal. The default is normal.",
+          "enum": [
+            "normal",
+            "large",
+            "huge"
+          ],
           "type": "string"
         },
         "space_after": {
@@ -625,6 +643,15 @@
           "description": "The character that the rule is made of. The default is ─.",
           "type": "string"
         },
+        "size": {
+          "description": "The size of the heading. A terminal shows all text in one size, so large and huge draw the letters with blocks: large in capital letters 3 lines high, huge in letters 4 lines high. A heading that is not at the top level of the document, or that has a letter the big letters do not have, such as an emoji, stays normal. So does the text that goes to a program instead of a terminal. The default is normal.",
+          "enum": [
+            "normal",
+            "large",
+            "huge"
+          ],
+          "type": "string"
+        },
         "space_after": {
           "description": "The number of blank lines between the heading and the block below it. The default is 1.",
           "maximum": 8,
@@ -708,6 +735,15 @@
         },
         "rule_glyph": {
           "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "size": {
+          "description": "The size of the heading. A terminal shows all text in one size, so large and huge draw the letters with blocks: large in capital letters 3 lines high, huge in letters 4 lines high. A heading that is not at the top level of the document, or that has a letter the big letters do not have, such as an emoji, stays normal. So does the text that goes to a program instead of a terminal. The default is normal.",
+          "enum": [
+            "normal",
+            "large",
+            "huge"
+          ],
           "type": "string"
         },
         "space_after": {
@@ -795,6 +831,15 @@
           "description": "The character that the rule is made of. The default is ─.",
           "type": "string"
         },
+        "size": {
+          "description": "The size of the heading. A terminal shows all text in one size, so large and huge draw the letters with blocks: large in capital letters 3 lines high, huge in letters 4 lines high. A heading that is not at the top level of the document, or that has a letter the big letters do not have, such as an emoji, stays normal. So does the text that goes to a program instead of a terminal. The default is normal.",
+          "enum": [
+            "normal",
+            "large",
+            "huge"
+          ],
+          "type": "string"
+        },
         "space_after": {
           "description": "The number of blank lines between the heading and the block below it. The default is 1.",
           "maximum": 8,
@@ -880,6 +925,15 @@
           "description": "The character that the rule is made of. The default is ─.",
           "type": "string"
         },
+        "size": {
+          "description": "The size of the heading. A terminal shows all text in one size, so large and huge draw the letters with blocks: large in capital letters 3 lines high, huge in letters 4 lines high. A heading that is not at the top level of the document, or that has a letter the big letters do not have, such as an emoji, stays normal. So does the text that goes to a program instead of a terminal. The default is normal.",
+          "enum": [
+            "normal",
+            "large",
+            "huge"
+          ],
+          "type": "string"
+        },
         "space_after": {
           "description": "The number of blank lines between the heading and the block below it. The default is 1.",
           "maximum": 8,
@@ -963,6 +1017,15 @@
         },
         "rule_glyph": {
           "description": "The character that the rule is made of. The default is ─.",
+          "type": "string"
+        },
+        "size": {
+          "description": "The size of the heading. A terminal shows all text in one size, so large and huge draw the letters with blocks: large in capital letters 3 lines high, huge in letters 4 lines high. A heading that is not at the top level of the document, or that has a letter the big letters do not have, such as an emoji, stays normal. So does the text that goes to a program instead of a terminal. The default is normal.",
+          "enum": [
+            "normal",
+            "large",
+            "huge"
+          ],
           "type": "string"
         },
         "space_after": {

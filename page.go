@@ -1,8 +1,10 @@
 package folio
 
 import (
+	"cmp"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -27,6 +29,35 @@ type Page struct {
 	// sources holds, for each line of the page, the line of the source
 	// that it belongs to. The blank lines before a block belong to it.
 	sources []int
+
+	// bigs holds the headings in big letters, in the order of the page.
+	bigs []BigHeading
+}
+
+// A BigHeading is a heading that a page draws in big letters, on more than
+// one line. See [HeadingStyle.Size].
+type BigHeading struct {
+	// First and Last are the first and the last line of the page that the
+	// letters take.
+	First, Last int
+
+	// Text is the words of the heading.
+	Text string
+
+	// Line is the heading at its normal size, on one line, with its
+	// styles. A pager can show it where the big letters do not fit, such
+	// as at the top of the screen.
+	Line string
+}
+
+// BigHeadingAt returns the heading in big letters that the line i of the
+// page is a part of. It reports false if the line is not a part of one.
+func (p *Page) BigHeadingAt(i int) (BigHeading, bool) {
+	k, _ := slices.BinarySearchFunc(p.bigs, i, func(h BigHeading, i int) int { return cmp.Compare(h.Last, i) })
+	if k < len(p.bigs) && p.bigs[k].First <= i {
+		return p.bigs[k], true
+	}
+	return BigHeading{}, false
 }
 
 // String returns the page as one string, with a line break after each

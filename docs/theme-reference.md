@@ -116,6 +116,7 @@ It has all the keys of [Style](#style), and these keys:
 | `suffix` | string | Text to show after the heading. |
 | `align` | `left`, `center`, `right` | Where the heading is in the column. The default is left. |
 | `uppercase` | true or false | Show the heading in capital letters. |
+| `size` | `normal`, `large`, `huge` | The size of the heading. A terminal shows all text in one size, so large and huge draw the letters with blocks: large in capital letters 3 lines high, huge in letters 4 lines high. A heading that is not at the top level of the document, or that has a letter the big letters do not have, such as an emoji, stays normal. So does the text that goes to a program instead of a terminal. The default is normal. |
 | `rule` | `none`, `fill`, `below` | The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line. |
 | `rule_glyph` | string | The character that the rule is made of. The default is ─. |
 | `rule_color` | [color](#colors) | The color of the rule. The default is the color of the heading. |

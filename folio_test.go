@@ -622,3 +622,82 @@ func TestBand(t *testing.T) {
 		t.Errorf("expected no band without colors, got %q", got)
 	}
 }
+
+// TestBigHeadings checks the headings in big letters, and the headings
+// that stay at the normal size.
+func TestBigHeadings(t *testing.T) {
+	theme, err := DefaultTheme(Dark).Patch([]byte(`{"h1": {"size": "huge"}, "h2": {"size": "large"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	render := func(markdown string, profile ColorProfile) *Page {
+		t.Helper()
+		r, err := New(WithTheme(theme), WithColorProfile(profile), WithWidth(40))
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, err := r.Render([]byte(markdown))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return page
+	}
+
+	page := render("# Title\n\nText.\n\n## Part one\n\nMore.\n", TrueColor)
+	title, ok := page.BigHeadingAt(0)
+	if !ok || title.Text != "Title" || title.Last-title.First != 3 {
+		t.Fatalf("expected Title in 4 lines of big letters, got %+v and %t", title, ok)
+	}
+	if !strings.Contains(ansi.Strip(title.Line), "Title") || strings.ContainsAny(ansi.Strip(title.Line), "▀▄█") {
+		t.Errorf("expected the title at its normal size, got %q", ansi.Strip(title.Line))
+	}
+	var part BigHeading
+	for i := range page.Lines {
+		if h, ok := page.BigHeadingAt(i); ok && h.Text == "Part one" {
+			part = h
+			break
+		}
+	}
+	if part.Last-part.First != 2 || !strings.Contains(page.Lines[part.First+1], "─") {
+		t.Errorf("expected Part one in 3 lines, with its rule beside the middle line, got %+v", part)
+	}
+	if _, ok := page.BigHeadingAt(title.Last + 1); ok {
+		t.Error("expected no big heading below the title")
+	}
+
+	// Emoji are left out of the letters, and stay in the words.
+	launch, ok := render("# 🚀 Launch ✨\n", TrueColor).BigHeadingAt(0)
+	if !ok || launch.Text != "🚀 Launch ✨" {
+		t.Errorf("expected big letters with the emoji in the words, got %+v and %t", launch, ok)
+	}
+
+	// These headings stay at the normal size: the text goes to a program,
+	// the heading is in a quote, it has a letter that big letters do not
+	// have, or a word that does not fit.
+	for name, tt := range map[string]struct {
+		markdown string
+		profile  ColorProfile
+	}{
+		"program": {"# Title\n", NoTTY},
+		"quote":   {"> # Title\n", TrueColor},
+		"accent":  {"# Café\n", TrueColor},
+		"long":    {"# Internationalization\n", TrueColor},
+	} {
+		page := render(tt.markdown, tt.profile)
+		for i := range page.Lines {
+			if _, ok := page.BigHeadingAt(i); ok {
+				t.Errorf("%s: expected a heading at the normal size", name)
+				break
+			}
+		}
+	}
+
+	// The other themes keep the normal size.
+	r, err := New(WithThemeName("dracula"), WithColorProfile(TrueColor))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page, _ := r.Render([]byte("# Title\n")); strings.ContainsAny(ansi.Strip(page.String()), "▀▄█") {
+		t.Error("expected normal headings in another theme")
+	}
+}

@@ -145,7 +145,7 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 		Lines:   make([]string, 0, len(lines)+top+bottom),
 		sources: make([]int, 0, len(lines)+top+bottom),
 	}
-	add := func(text string, width, src int) {
+	fit := func(text string, width int) string {
 		if width > r.cfg.width {
 			// Only a column that is narrower than a list marker or a
 			// wide letter gets here. No line is wider than the page.
@@ -154,7 +154,10 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 		if r.paper != "" {
 			text = paint(text, width, r.cfg.width, r.paper)
 		}
-		page.Lines = append(page.Lines, text)
+		return text
+	}
+	add := func(text string, width, src int) {
+		page.Lines = append(page.Lines, fit(text, width))
 		page.sources = append(page.sources, src)
 	}
 	for range top {
@@ -164,8 +167,16 @@ func (r *Renderer) RenderDocument(doc *Document) (*Page, error) {
 	// find them. Some blocks come from earlier in the source, such as the
 	// footnotes at the end: they belong to the line before them.
 	src := first
+	var big *bigLines
 	for _, ln := range lines {
 		src = max(src, ln.src)
+		if ln.big != nil {
+			if ln.big != big {
+				page.bigs = append(page.bigs, BigHeading{First: len(page.Lines), Text: ln.big.text, Line: fit(ln.big.small.text, ln.big.small.width)})
+			}
+			page.bigs[len(page.bigs)-1].Last = len(page.Lines)
+		}
+		big = ln.big
 		add(ln.text, ln.width, src)
 	}
 	for range bottom {
@@ -506,8 +517,78 @@ func (l *layout) heading(n *ast.Heading, f frame) []line {
 		lines = append(lines, ln)
 	}
 
+	if big := l.bigHeading(n, hs, f, style, rule, lines); big != nil {
+		lines = big
+	}
 	if hs.Rule == RuleBelow {
 		lines = append(lines, line{text: rule(f.width), width: f.width, src: src})
+	}
+	return lines
+}
+
+// bigHeading returns the heading in the big letters of its size, with the
+// rule of its style, or nil if the heading stays at the normal size: the
+// size is normal, the output is not a terminal, the heading is in a block
+// such as a quote, or the big letters cannot show it. The lines of the
+// heading at its normal size are small.
+func (l *layout) bigHeading(n *ast.Heading, hs *HeadingStyle, f frame, style cstyle, rule func(int) string, small []line) []line {
+	ft := fontOf(hs.Size)
+	if ft == nil || l.c.profile <= NoTTY || len(small) == 0 || n.Parent() == nil || n.Parent().Kind() != ast.KindDocument {
+		return nil
+	}
+	text := strings.Join(strings.Fields(plainText(n, l.doc.body)), " ")
+	if hs.Uppercase {
+		text = strings.ToUpper(text)
+	}
+	parts, ok := ft.wrap(withoutSymbols(text), f.width)
+	if !ok {
+		return nil
+	}
+
+	src := l.doc.lineOf(n)
+	big := &bigLines{text: text, small: small[0]}
+	letters := cstyle{fg: style.fg, bg: style.bg}
+	const gap = 2
+	var lines []line
+	for i, part := range parts {
+		rows, _ := ft.draw(part)
+		w, _ := ft.width(part)
+
+		// The rule goes beside the middle of the last line of letters.
+		ruleRow := -1
+		if i == len(parts)-1 && hs.Rule == RuleFill {
+			ruleRow = (len(rows) - 1) / 2
+		}
+		var before, after, offset int // the rules and the space before the letters
+		fill := f.width - w - gap
+		switch {
+		case ruleRow >= 0 && hs.Align == AlignCenter && (fill-gap)/2 >= minRule:
+			before, after = (fill-gap)/2, fill-gap-(fill-gap)/2
+			offset = before + gap
+		case ruleRow >= 0 && hs.Align == AlignRight && fill >= minRule:
+			before, offset = fill, fill+gap
+		case ruleRow >= 0 && hs.Align != AlignCenter && hs.Align != AlignRight && fill >= minRule:
+			after = fill
+		case hs.Align == AlignCenter:
+			offset = (f.width - w) / 2
+		case hs.Align == AlignRight:
+			offset = f.width - w
+		}
+
+		for r, row := range rows {
+			ln := line{text: l.styled(row, letters), width: offset + w, src: src, big: big}
+			switch {
+			case r == ruleRow && before > 0:
+				ln.text = rule(before) + strings.Repeat(" ", gap) + ln.text
+			case offset > 0:
+				ln.text = strings.Repeat(" ", offset) + ln.text
+			}
+			if r == ruleRow && after > 0 {
+				ln.text += strings.Repeat(" ", gap) + rule(after)
+				ln.width += gap + after
+			}
+			lines = append(lines, ln)
+		}
 	}
 	return lines
 }

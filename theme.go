@@ -152,6 +152,7 @@ type HeadingStyle struct {
 	Suffix      string `json:"suffix,omitempty" desc:"Text to show after the heading."`
 	Align       string `json:"align,omitempty" enum:"left,center,right" desc:"Where the heading is in the column. The default is left."`
 	Uppercase   bool   `json:"uppercase,omitempty" desc:"Show the heading in capital letters."`
+	Size        string `json:"size,omitempty" enum:"normal,large,huge" desc:"The size of the heading. A terminal shows all text in one size, so large and huge draw the letters with blocks: large in capital letters 3 lines high, huge in letters 4 lines high. A heading that is not at the top level of the document, or that has a letter the big letters do not have, such as an emoji, stays normal. So does the text that goes to a program instead of a terminal. The default is normal."`
 	Rule        string `json:"rule,omitempty" enum:"none,fill,below" desc:"The rule of the heading. fill draws it from the end of the heading to the edge of the column. below draws it on the next line."`
 	RuleGlyph   string `json:"rule_glyph,omitempty" desc:"The character that the rule is made of. The default is ─."`
 	RuleColor   Color  `json:"rule_color,omitempty" desc:"The color of the rule. The default is the color of the heading."`
@@ -252,10 +253,11 @@ type PagerStyle struct {
 // DefaultTheme returns the standard theme of folio: Flexoki, in the dark
 // or the light appearance.
 func DefaultTheme(appearance string) *Theme {
+	t := NewTheme("Flexoki Dark", Dark, flexokiDark)
 	if appearance == Light {
-		return NewTheme("Flexoki Light", Light, flexokiLight)
+		t = NewTheme("Flexoki Light", Light, flexokiLight)
 	}
-	return NewTheme("Flexoki Dark", Dark, flexokiDark)
+	return t
 }
 
 // NewTheme returns a theme with the standard look of folio in the colors of
