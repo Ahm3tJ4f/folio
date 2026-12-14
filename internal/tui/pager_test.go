@@ -692,3 +692,25 @@ func TestHeadingPins(t *testing.T) {
 		}
 	}
 }
+
+// TestHelpFits checks that the help shows all its text in a terminal of 80
+// columns, also where it is wider than the text column.
+func TestHelpFits(t *testing.T) {
+	m := newTestModel(t, "# Title\n\nText.\n")
+	m.cfg.MaxWidth = 60
+	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 30})
+	m = update(t, m, keys("?")...)
+	help := ansi.Strip(m.helpView())
+	for _, entries := range helpColumns {
+		for _, entry := range entries {
+			if !strings.Contains(help, entry[1]) {
+				t.Errorf("expected %q in the help", entry[1])
+			}
+		}
+	}
+	for line := range strings.SplitSeq(help, "\n") {
+		if w := ansi.StringWidth(line); w > 80 {
+			t.Errorf("expected the help in 80 columns, got a line of %d: %q", w, line)
+		}
+	}
+}

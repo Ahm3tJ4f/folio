@@ -47,7 +47,7 @@ var helpColumns = [][][2]string{
 		{"e", "edit the file"},
 		{"c", "copy the markdown"},
 		{"drag", "select and copy"},
-		{"2×/3× click", "word/line"},
+		{"2×/3×", "select word/line"},
 		{"r", "reload"},
 		{"?", "toggle help"},
 		{"q", "quit"},
@@ -810,10 +810,13 @@ func (m model) helpView() string {
 	}
 	help := lipgloss.JoinHorizontal(lipgloss.Top, columns...)
 
-	margin := strings.Repeat(" ", m.margin())
+	// The help can be wider than the text column. It starts at the column,
+	// or further to the left if it does not fit on the screen.
+	left := max(0, min(m.margin(), m.width-lipgloss.Width(help)))
+	margin := strings.Repeat(" ", left)
 	lines := strings.Split(help, "\n")
 	for i, line := range lines {
-		lines[i] = margin + ansi.Truncate(line, m.page.Width, "")
+		lines[i] = margin + ansi.Truncate(line, max(m.width-left, m.page.Width), "")
 	}
 	return "\n" + strings.Join(lines, "\n") + "\n"
 }
