@@ -61,6 +61,10 @@ folio config set width 90                      # the widest column of text
   `paragraph_spacing`, `paragraph_indent`, and `justify`. Each heading has
   `space_before` and `space_after`. The width of the column is the setting
   `width`: `folio config set width 70`.
+- A heading has `size`: `normal`, `large` (capital letters 3 lines high),
+  or `huge` (letters 4 lines high). The big letters show only in a
+  terminal. Flexoki has a huge `h1` and a large `h2`. To make them normal:
+  `folio style set h1.size=normal h2.size=normal`.
 - For a whole new look, save a theme of the user's own:
   `folio themes save NAME --use` with the theme as JSON on stdin. Give it
   `"extends": "THEME"` and set only what is different.

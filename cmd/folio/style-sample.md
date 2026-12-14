@@ -21,6 +21,7 @@ and `layout.block_spacing` the space between other blocks. With
 
 The key `heading` changes all the levels. The keys `h1` to `h6` change one.
 The space above a heading is `space_before`, and below it `space_after`.
+The key `size` draws a heading in big letters: `large` or `huge`.
 
 ### A heading of level 3: h3
 

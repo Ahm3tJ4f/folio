@@ -136,7 +136,7 @@ theme file, so it can change any part of the page:
 | To change                       | Keys                                                      |
 | ------------------------------- | --------------------------------------------------------- |
 | The colors of all elements      | `palette.accent`, `palette.text`, `palette.muted`, ...    |
-| Headings                        | `heading`, `h1` to `h6`: `color`, `prefix`, `uppercase`, `align`, `rule` |
+| Headings                        | `heading`, `h1` to `h6`: `color`, `prefix`, `uppercase`, `align`, `rule`, `size` |
 | Lists and tasks                 | `list.bullets`, `list.indent`, `list.task_done`, `list.task_todo` |
 | Quotes and alerts               | `blockquote.bar`, `blockquote.italic`, `alerts.note.icon`, ... |
 | Tables                          | `table.border`, `table.header`, `table.expand`            |

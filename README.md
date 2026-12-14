@@ -99,7 +99,8 @@ expect.
 
 Folio has 71 themes: Catppuccin, Tokyo Night, Gruvbox, GitHub, One,
 Dracula, Ayu, Nightfox, and many more. Press `T` and try them on the page
-that you are reading.
+that you are reading. Flexoki, the default, draws its headings in big
+letters. Any theme can, with the key `size`.
 
 <p align="center">
   <img src="docs/images/picker.svg" alt="The list of themes: the page takes each theme as you move through the list" width="820">
