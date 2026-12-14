@@ -85,9 +85,9 @@ func (m model) pinned() []pin {
 	limit := min(maxPinned, m.viewport.Height()/3)
 	top := m.viewport.YOffset()
 	// The name of the file is the first row, once the page has moved.
-	var head []pin
+	head := make([]pin, 0, 1)
 	if name := m.fileName(); name != "" && top > 0 && limit > 0 {
-		head = []pin{{name: name}}
+		head = append(head, pin{name: name})
 	}
 	if len(m.pins) == 0 {
 		return head
