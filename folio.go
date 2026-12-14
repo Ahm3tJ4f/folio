@@ -201,6 +201,19 @@ func (r *Renderer) Paint(line string, width int) string {
 	return paint(line, ansi.StringWidth(line), width, r.paper)
 }
 
+// Band returns the line on the background color, filled to width cells.
+// The background stays behind the styles of the line. A pager uses it to
+// set a line apart, such as a heading that stays at the top of the view.
+// The color can be a name of the palette. A color that is not set, or a
+// terminal without colors, returns the line as it is.
+func (r *Renderer) Band(line string, width int, background Color) string {
+	bg := cstyle{bg: r.c.color(background)}.sgr(r.cfg.profile)
+	if bg == "" {
+		return line
+	}
+	return paint(line, ansi.StringWidth(line), width, bg)
+}
+
 // PaperColor returns the color of the paper of the theme as "#RRGGBB", or
 // the empty string if the paper is the background of the terminal.
 func (r *Renderer) PaperColor() string {

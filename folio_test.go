@@ -594,3 +594,31 @@ stays short.
 		t.Errorf("expected:\n%s\ngot:\n%s", want, out)
 	}
 }
+
+// TestBand checks that a band keeps its background behind the styles of
+// the line, and that it does nothing without a color.
+func TestBand(t *testing.T) {
+	r, err := New(WithColorProfile(TrueColor))
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := r.Styled("Title", Style{Color: "accent", Bold: true}) + " rest"
+	band := r.Band(line, 12, "panel")
+	if w := ansi.StringWidth(band); w != 12 {
+		t.Errorf("expected a band of 12 cells, got %d", w)
+	}
+	bg := cstyle{bg: r.c.color("panel")}.sgr(TrueColor)
+	if !strings.HasPrefix(band, bg) || !strings.Contains(band, resetSGR+bg+" rest") {
+		t.Errorf("expected the background after each reset, got %q", band)
+	}
+	if got := r.Band(line, 12, ""); got != line {
+		t.Errorf("expected no band without a color, got %q", got)
+	}
+	plain, err := New(WithColorProfile(NoTTY))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := plain.Band("Title", 12, "panel"); got != "Title" {
+		t.Errorf("expected no band without colors, got %q", got)
+	}
+}
