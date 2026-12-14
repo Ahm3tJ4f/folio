@@ -26,8 +26,9 @@ and `index.md`.
 When the output is a terminal, folio opens the pager. When the output is a
 pipe or a file, folio prints the page.
 
-In the pager, the heading of the section that you read stays at the top of
-the screen, with the headings of the sections that hold it. Click a pinned
+In the pager, the name of the file stays at the top of the screen once you
+scroll down. Below it, the heading of the section that you read stays, with
+the headings of the sections that hold it. Click a pinned
 heading to go to it. The key `p` turns pinned headings off and on. To turn
 them off for good, run `folio config set pin_headings false`. The theme key
 `pager.pinned` sets the color of the band behind them.

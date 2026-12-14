@@ -724,3 +724,28 @@ func TestHelpFits(t *testing.T) {
 		}
 	}
 }
+
+// TestPinnedFileName checks that the name of the file is the first pinned
+// row once the page has moved, and not at the top of the page.
+func TestPinnedFileName(t *testing.T) {
+	var b strings.Builder
+	for i := range 60 {
+		fmt.Fprintf(&b, "Line %d.\n\n", i)
+	}
+	m := newTestModel(t, b.String())
+	m.cfg.PinHeadings = true
+	m.docs[0].path = "/some/dir/notes.md"
+	m = update(t, m, tea.WindowSizeMsg{Width: 80, Height: 20})
+
+	if got := m.pinned(); len(got) != 0 {
+		t.Fatalf("expected no pinned row at the top, got %d", len(got))
+	}
+	m.viewport.SetYOffset(10)
+	got := m.pinned()
+	if len(got) != 1 || got[0].name != "notes.md" {
+		t.Fatalf("expected the file name pinned, got %+v", got)
+	}
+	if row := strings.Split(ansi.Strip(m.View().Content), "\n")[0]; !strings.Contains(row, "notes.md") {
+		t.Errorf("expected the first row to show the file name, got %q", row)
+	}
+}

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"path/filepath"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -15,7 +16,22 @@ const maxPinned = 3
 // while its section is read.
 type pin struct {
 	level int
-	line  int // the line of the page that shows the heading
+	line  int    // the line of the page that shows the heading
+	name  string // for the pin of the file name: the name, and no line
+}
+
+// fileName returns the name of the document that is shown, or the empty
+// string if it has none.
+func (m *model) fileName() string {
+	e := m.entry()
+	switch {
+	case e == nil:
+		return ""
+	case e.path != "":
+		return filepath.Base(e.path)
+	default:
+		return e.title
+	}
 }
 
 // headingPins returns where the headings of the document are on the page.
@@ -63,16 +79,25 @@ func headingLine(page *folio.Page, h folio.Heading) int {
 // sections that hold it, while they are above the view. The heading of
 // the next section takes their place when it reaches them.
 func (m model) pinned() []pin {
-	if !m.cfg.PinHeadings || len(m.pins) == 0 {
+	if !m.cfg.PinHeadings {
 		return nil
 	}
 	limit := min(maxPinned, m.viewport.Height()/3)
 	top := m.viewport.YOffset()
+	// The name of the file is the first row, once the page has moved.
+	var head []pin
+	if name := m.fileName(); name != "" && top > 0 && limit > 0 {
+		head = []pin{{name: name}}
+	}
+	if len(m.pins) == 0 {
+		return head
+	}
+	base := len(head)
 	var stack []pin
 	for _, p := range m.pins {
 		// A heading that is in view below the pinned headings ends the
 		// search: the headings after it are further down.
-		row := p.line - top
+		row := p.line - top - base
 		if row >= min(len(stack), limit) {
 			break
 		}
@@ -91,7 +116,7 @@ func (m model) pinned() []pin {
 	if len(stack) > limit {
 		stack = stack[len(stack)-limit:]
 	}
-	return stack
+	return append(head, stack...)
 }
 
 // firstSeen returns the first line of the page that the reader sees: the
@@ -121,7 +146,15 @@ func (m *model) scrollToLine(i int) {
 func (m model) paintPins(rows []string, pins []pin) {
 	margin := strings.Repeat(" ", m.margin())
 	for i, p := range pins {
-		if i >= len(rows) || p.line >= len(m.page.Lines) {
+		if i >= len(rows) {
+			break
+		}
+		if p.name != "" {
+			text := m.renderer.Styled(p.name, m.styles.pager.Status)
+			rows[i] = m.renderer.Band(margin+text, m.width, m.styles.pager.Pinned)
+			continue
+		}
+		if p.line >= len(m.page.Lines) {
 			break
 		}
 		rows[i] = m.renderer.Band(margin+m.page.Lines[p.line], m.width, m.styles.pager.Pinned)
@@ -136,6 +169,12 @@ func (m *model) clickPin(row int) bool {
 		return false
 	}
 	top := m.viewport.YOffset()
+	// The name of the file goes to the top of the page.
+	if pins[row].name != "" {
+		m.viewport.SetYOffset(0)
+		m.followViewport(top)
+		return true
+	}
 	// The line above the heading stays in view, as when the reader goes
 	// to a heading with the outline.
 	m.viewport.SetYOffset(max(0, pins[row].line-1))
