@@ -46,6 +46,7 @@ func newRecorder(t *testing.T, markdown []byte, title string, w, h int) *recorde
 		LightTheme:  folio.DefaultLightTheme,
 		MaxWidth:    74,
 		EnableMouse: true,
+		PinHeadings: true,
 		Options:     []folio.Option{folio.WithColorProfile(folio.TrueColor)},
 	}, markdown, nil)
 	if err != nil {

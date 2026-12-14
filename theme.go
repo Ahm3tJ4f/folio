@@ -246,7 +246,7 @@ type PagerStyle struct {
 	Item          Style `json:"item,omitzero" desc:"The items of a list."`
 	SelectedItem  Style `json:"selected_item,omitzero" desc:"The selected item of a list."`
 	ItemDetail    Style `json:"item_detail,omitzero" desc:"The quiet text beside an item of a list."`
-	Pinned        Color `json:"pinned" desc:"The band behind the headings that stay at the top of the view while their section is read. Empty for no band."`
+	Pinned        Color `json:"pinned" desc:"The band across the screen behind the headings that stay at the top of the view while their section is read. Empty for no band."`
 }
 
 // DefaultTheme returns the standard theme of folio: Flexoki, in the dark
@@ -416,7 +416,7 @@ func baseTheme() *Theme {
 			Item:          Style{Color: "text"},
 			SelectedItem:  Style{Color: "strong", Background: "highlight", Bold: true},
 			ItemDetail:    Style{Color: "faint"},
-			Pinned:        "panel",
+			Pinned:        "highlight",
 		},
 	}
 }

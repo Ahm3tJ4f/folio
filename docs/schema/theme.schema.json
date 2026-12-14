@@ -1559,7 +1559,7 @@
           "type": "object"
         },
         "pinned": {
-          "description": "The band behind the headings that stay at the top of the view while their section is read. Empty for no band.",
+          "description": "The band across the screen behind the headings that stay at the top of the view while their section is read. Empty for no band.",
           "type": "string"
         },
         "position": {

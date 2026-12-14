@@ -92,14 +92,15 @@ func (m model) pinned() []pin {
 }
 
 // paintPins draws the pinned headings over the first rows of the view, on
-// the band of the theme.
+// the band of the theme. The band goes across the whole screen, so that it
+// is not mistaken for a code block of the page.
 func (m model) paintPins(rows []string, pins []pin) {
 	margin := strings.Repeat(" ", m.margin())
 	for i, p := range pins {
 		if i >= len(rows) || p.line >= len(m.page.Lines) {
 			break
 		}
-		rows[i] = margin + m.renderer.Band(m.page.Lines[p.line], m.page.Width, m.styles.pager.Pinned)
+		rows[i] = m.renderer.Band(margin+m.page.Lines[p.line], m.width, m.styles.pager.Pinned)
 	}
 }
 
