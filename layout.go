@@ -13,16 +13,9 @@ import (
 
 // A line is one line of a page, or of a block of a page.
 type line struct {
-	text  string    // the styled text
-	width int       // the cells that the text takes
-	src   int       // the line of the source that it shows
-	big   *bigLines // the heading in big letters that the line is a part of, if any
-}
-
-// bigLines tells what the lines of a heading in big letters say.
-type bigLines struct {
-	text  string // the words of the heading
-	small line   // the heading at its normal size
+	text  string // the styled text
+	width int    // the cells that the text takes
+	src   int    // the line of the source that it shows
 }
 
 // A frame tells a block where it is: how much room it has, and what the

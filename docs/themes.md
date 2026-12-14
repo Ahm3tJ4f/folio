@@ -102,39 +102,6 @@ Each heading has `space_before` and `space_after` too: the blank lines
 above and below it. The width of the column is not a part of the theme.
 It is the setting `width`: `folio config set width 70`.
 
-### Big headings
-
-A terminal shows all its text in one size. To make a heading bigger than
-the text, folio draws its letters with blocks. The key `size` of a heading
-sets this:
-
-| Value    | Result                                     |
-| -------- | ------------------------------------------ |
-| `normal` | The size of the text. This is the default. |
-| `large`  | Capital letters, 3 lines high.             |
-| `huge`   | Letters, 4 lines high.                     |
-
-Flexoki, the default theme, has a `huge` title (`h1`) and `large` headings
-of level 2 (`h2`). The other themes keep the normal size. To use normal
-headings in Flexoki, or big headings in all themes, change your style:
-
-```sh
-folio style set h1.size=normal h2.size=normal   # normal headings
-folio style set h1.size=huge h2.size=large      # big headings in all themes
-```
-
-Some headings stay at the normal size:
-
-- A heading that is in a quote or a list.
-- A heading with a letter that the big letters do not have, such as `é` or
-  a Chinese letter. Emoji are left out of the big letters.
-- A heading with a word that is wider than the column.
-- All headings, when the output is not a terminal. Thus, programs and
-  agents always get words.
-
-In the pager, a search finds the words of big headings, and a selection
-copies their words. A pinned heading shows at the normal size.
-
 This layout sets a page like the page of a book:
 
 ```jsonc

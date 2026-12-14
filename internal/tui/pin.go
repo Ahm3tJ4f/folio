@@ -15,8 +15,7 @@ const maxPinned = 3
 // while its section is read.
 type pin struct {
 	level int
-	line  int // the first line of the page that shows the heading
-	last  int // the last line that shows it, after line for big letters
+	line  int // the line of the page that shows the heading
 }
 
 // headingPins returns where the headings of the document are on the page.
@@ -29,12 +28,7 @@ func headingPins(page *folio.Page, headings []folio.Heading) []pin {
 		if i == 0 && holdsAll(headings) {
 			continue
 		}
-		p := pin{level: h.Level, line: headingLine(page, h)}
-		p.last = p.line
-		if big, ok := page.BigHeadingAt(p.line); ok {
-			p.last = big.Last
-		}
-		pins = append(pins, p)
+		pins = append(pins, pin{level: h.Level, line: headingLine(page, h)})
 	}
 	return pins
 }
@@ -67,9 +61,7 @@ func headingLine(page *folio.Page, h folio.Heading) int {
 // pinned returns the headings that stay at the top of the view now: the
 // heading of the section at the top of the view, and the headings of the
 // sections that hold it, while they are above the view. The heading of
-// the next section takes their place when it reaches them. A heading in
-// big letters pins when all its lines are gone, and the headings before
-// it go when its first line reaches them.
+// the next section takes their place when it reaches them.
 func (m model) pinned() []pin {
 	if !m.cfg.PinHeadings || len(m.pins) == 0 {
 		return nil
@@ -79,10 +71,9 @@ func (m model) pinned() []pin {
 	var stack []pin
 	for _, p := range m.pins {
 		// A heading that is in view below the pinned headings ends the
-		// search: the headings after it are further down. The line above
-		// a heading counts too, so that a heading that the reader goes
-		// to does not show below the heading of the section before it.
-		if p.line-1-top >= min(len(stack), limit) {
+		// search: the headings after it are further down.
+		row := p.line - top
+		if row >= min(len(stack), limit) {
 			break
 		}
 		// It ends the sections of its level and of the levels below.
@@ -91,7 +82,7 @@ func (m model) pinned() []pin {
 			n--
 		}
 		stack = stack[:n]
-		if p.last-top >= min(len(stack), limit) {
+		if row >= min(len(stack), limit) {
 			break
 		}
 		stack = append(stack, p)
@@ -133,12 +124,7 @@ func (m model) paintPins(rows []string, pins []pin) {
 		if i >= len(rows) || p.line >= len(m.page.Lines) {
 			break
 		}
-		text := m.page.Lines[p.line]
-		if big, ok := m.page.BigHeadingAt(p.line); ok {
-			// Big letters do not fit in one row.
-			text = big.Line
-		}
-		rows[i] = m.renderer.Band(margin+text, m.width, m.styles.pager.Pinned)
+		rows[i] = m.renderer.Band(margin+m.page.Lines[p.line], m.width, m.styles.pager.Pinned)
 	}
 }
 

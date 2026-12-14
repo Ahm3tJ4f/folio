@@ -677,7 +677,7 @@ func (m *model) find(query string) {
 		return
 	}
 
-	m.matches = search(m.page, pattern(query))
+	m.matches = search(m.page.Lines, pattern(query))
 	if len(m.matches) == 0 {
 		return
 	}

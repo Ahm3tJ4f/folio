@@ -4,8 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ahm3tj4f/folio"
-
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -47,7 +45,7 @@ func TestSearch(t *testing.T) {
 		{query: "38", lines: nil},            // not in the escape sequences
 	}
 	for _, v := range tt {
-		matches := search(&folio.Page{Lines: lines}, pattern(v.query))
+		matches := search(lines, pattern(v.query))
 		if len(matches) != len(v.lines) {
 			t.Errorf("expected %d matches of %q, got %d", len(v.lines), v.query, len(matches))
 			continue
