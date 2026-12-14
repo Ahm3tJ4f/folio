@@ -206,6 +206,7 @@ It has all the keys of [Style](#style), and these keys:
 | `item` | [Style](#style) | The items of a list. |
 | `selected_item` | [Style](#style) | The selected item of a list. |
 | `item_detail` | [Style](#style) | The quiet text beside an item of a list. |
+| `pinned` | [color](#colors) | The band behind the headings that stay at the top of the view while their section is read. Empty for no band. |
 
 ## Colors
 

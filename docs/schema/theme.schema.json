@@ -1558,6 +1558,10 @@
           },
           "type": "object"
         },
+        "pinned": {
+          "description": "The band behind the headings that stay at the top of the view while their section is read. Empty for no band.",
+          "type": "string"
+        },
         "position": {
           "additionalProperties": false,
           "description": "The position in the document, at the right of the status line.",
