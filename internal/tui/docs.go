@@ -283,7 +283,7 @@ func (m *model) moveTo(section string, line int) error {
 		}
 		m.viewport.SetYOffset(m.headingOffset(h))
 	} else if line > 0 {
-		m.viewport.SetYOffset(m.page.LineOf(line))
+		m.scrollToLine(m.page.LineOf(line))
 	}
 	m.followViewport(top)
 	return nil
@@ -335,8 +335,9 @@ func (m *model) status() *remote.Status {
 	top := m.viewport.YOffset()
 	bottom := min(top+m.viewport.Height(), len(m.page.Lines)) - 1
 	view := &remote.View{
-		ID:        e.id,
-		FirstLine: m.page.SourceLine(top),
+		ID: e.id,
+		// The lines under the pinned headings are not seen.
+		FirstLine: m.page.SourceLine(m.firstSeen()),
 		LastLine:  m.page.SourceLine(max(bottom, top)),
 		Section:   []string{},
 		Percent:   int(m.viewport.ScrollPercent() * 100),

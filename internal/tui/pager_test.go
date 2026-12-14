@@ -597,6 +597,20 @@ func TestPinnedHeadings(t *testing.T) {
 		t.Errorf("expected the match below the pinned headings, got row %d with %d pinned", row, len(m.pinned()))
 	}
 
+	// A line that a program goes to shows below the pinned headings, and
+	// the viewer status reports the first line that the reader sees.
+	// The lines of a paragraph start with the space above it.
+	target := m.page.LineOf(m.page.SourceLine(lineOf("Line 25 of macOS.")))
+	if err := m.moveTo("", m.page.SourceLine(target)); err != nil {
+		t.Fatal(err)
+	}
+	if row := target - m.viewport.YOffset(); row != len(m.pinned()) || row != 2 {
+		t.Errorf("expected the line at row 2, below 2 pinned headings, got row %d with %d pinned", row, len(m.pinned()))
+	}
+	if got, want := m.status().View.FirstLine, m.page.SourceLine(target); got != want {
+		t.Errorf("expected the first line seen, %d, in the status, got %d", want, got)
+	}
+
 	// The key p turns them off, and on again.
 	scrollTo(lineOf("Line 10 of macOS."))
 	m = update(t, m, keys("p")...)

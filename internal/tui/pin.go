@@ -91,6 +91,27 @@ func (m model) pinned() []pin {
 	return stack
 }
 
+// firstSeen returns the first line of the page that the reader sees: the
+// line below the pinned headings.
+func (m model) firstSeen() int {
+	return min(m.viewport.YOffset()+len(m.pinned()), max(len(m.page.Lines)-1, 0))
+}
+
+// scrollToLine scrolls the page so that its line i is the first line that
+// the reader sees, below the headings that are pinned there.
+func (m *model) scrollToLine(i int) {
+	m.viewport.SetYOffset(i)
+	// The pinned headings depend on where the view is, so move again
+	// until they stay the same.
+	for range maxPinned {
+		top := max(0, i-len(m.pinned()))
+		if top == m.viewport.YOffset() {
+			return
+		}
+		m.viewport.SetYOffset(top)
+	}
+}
+
 // paintPins draws the pinned headings over the first rows of the view, on
 // the band of the theme. The band goes across the whole screen, so that it
 // is not mistaken for a code block of the page.

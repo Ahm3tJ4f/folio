@@ -123,8 +123,8 @@ func (m model) updateBrowse(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if e := m.entry(); e == nil || e.path == "" {
 			cmd = m.showStatusMessage(statusMessage{"the document has no file to edit", true})
 		} else {
-			// Open the file at the line that is at the top of the screen.
-			cmd = openEditor(e.path, m.page.SourceLine(m.viewport.YOffset()))
+			// Open the file at the first line that the reader sees.
+			cmd = openEditor(e.path, m.page.SourceLine(m.firstSeen()))
 		}
 
 	case "tab":
